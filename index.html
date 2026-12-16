@@ -14,6 +14,17 @@ header{background:var(--green);color:#fff;padding:14px 20px;display:flex;align-i
 .layout{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:calc(100vh - 58px)}
 aside{background:#fff;border-right:1px solid var(--line);padding:16px 12px}
 nav{display:grid;gap:5px}nav button{background:transparent;color:#344238;text-align:left;font-weight:600}nav button.active{background:var(--pale);color:var(--green)}
+/* Navigasi berwarna: setiap menu memiliki identitas visual tersendiri */
+nav button{border-left:4px solid transparent;border-radius:9px;transition:background .15s,color .15s}
+nav button:nth-child(1){--tab:#64748b;--tabbg:#f1f5f9}nav button:nth-child(2){--tab:#059669;--tabbg:#ecfdf5}
+nav button:nth-child(3){--tab:#2563eb;--tabbg:#eff6ff}nav button:nth-child(4){--tab:#d97706;--tabbg:#fffbeb}
+nav button:nth-child(5){--tab:#7c3aed;--tabbg:#f5f3ff}nav button:nth-child(6){--tab:#0891b2;--tabbg:#ecfeff}
+nav button:nth-child(7){--tab:#db2777;--tabbg:#fdf2f8}nav button:nth-child(8){--tab:#0f766e;--tabbg:#f0fdfa}
+nav button:nth-child(8){--tab:#7c2d12;--tabbg:#fff7ed}nav button:nth-child(9){--tab:#0f766e;--tabbg:#f0fdfa}
+nav button:hover,nav button.active{border-left-color:var(--tab);background:var(--tabbg);color:var(--tab)}
+.stock-adjust-grid{display:grid;grid-template-columns:1.4fr .7fr .8fr 1.4fr auto;gap:8px;align-items:end}
+.stock-adjust-grid .field{margin:0}.stock-log-positive{color:#15803d;font-weight:700}.stock-log-negative{color:#b91c1c;font-weight:700}
+@media(max-width:680px){.stock-adjust-grid{grid-template-columns:1fr 1fr}.stock-adjust-grid .field:first-child,.stock-adjust-grid .field:last-of-type{grid-column:1/-1}.stock-adjust-grid button{grid-column:1/-1}}
 main{padding:22px;max-width:1500px;width:100%;margin:auto}.page{display:none}.page.active{display:block}
 h1{font-size:24px;margin:0 0 4px}h2{font-size:17px;margin:0 0 12px}.muted{color:var(--muted)}.topline{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap}
 .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}.card,.panel{background:#fff;border:1px solid var(--line);border-radius:15px;padding:16px}.metric{font-size:24px;font-weight:800;margin-top:5px}.metric-label{font-size:12px;color:var(--muted)}
@@ -34,7 +45,7 @@ footer{padding:18px;text-align:center;color:var(--muted);font-size:11px}
 </style>
 </head>
 <body>
-<header><div><div class="brand">🛒 KASIR SEMBAKO</div><div class="subbrand">Point of Sale • Toko Kelontong</div></div><div style="display:flex;align-items:center;gap:8px"><div class="status" id="connectionStatus">Menghubungkan...</div><button id="cloudLogoutBtn" class="secondary small" style="display:none" onclick="cloudLogout()">Keluar</button></div></header>
+<header><div><div class="brand">🛒 KASIR SEMBAKO</div><div class="subbrand">Point of Sale • Toko Kelontong • v1.3.3</div></div><div style="display:flex;align-items:center;gap:8px"><div class="status" id="connectionStatus">Menghubungkan...</div><button id="cloudLogoutBtn" class="secondary small" style="display:none" onclick="cloudLogout()">Keluar</button></div></header>
 <div class="layout">
 <aside class="no-print"><nav id="nav">
 <button class="active" data-page="dashboard">▦ Dashboard</button>
@@ -42,7 +53,9 @@ footer{padding:18px;text-align:center;color:var(--muted);font-size:11px}
 <button data-page="barang">▤ Data Barang</button>
 <button data-page="stok">↕ Stok Barang</button>
 <button data-page="transaksi">▧ Riwayat Transaksi</button>
+<button data-page="pelanggan">♙ Pelanggan & Piutang</button>
 <button data-page="laporan">▥ Laporan</button>
+<button data-page="keuangan">₹ Keuangan</button>
 <button data-page="pengaturan">⚙ Pengaturan</button>
 </nav></aside>
 <main>
@@ -64,7 +77,8 @@ footer{padding:18px;text-align:center;color:var(--muted);font-size:11px}
 <div class="total"><span>Subtotal</span><strong id="subtotal">Rp0</strong></div>
 <div class="field"><label>Diskon transaksi (Rp)</label><input type="number" min="0" id="discount" value="0" oninput="renderCart()"></div>
 <div class="total grand"><span>Total</span><span id="grandTotal">Rp0</span></div>
-<div class="field"><label>Metode pembayaran</label><select id="paymentMethod" onchange="updatePaymentFields()"><option value="tunai">Tunai</option><option value="qris">QRIS</option><option value="gabungan">Tunai + QRIS</option></select></div>
+<div class="field"><label>Metode pembayaran</label><select id="paymentMethod" onchange="updatePaymentFields()"><option value="tunai">Tunai</option><option value="qris">QRIS</option><option value="gabungan">Tunai + QRIS</option><option value="kredit">Kredit / Hutang</option></select></div>
+<div class="field" id="customerCheckoutField" style="display:none"><label>Pelanggan (wajib untuk transaksi kredit)</label><select id="checkoutCustomer"></select></div>
 <div id="cashPaymentFields"><div class="field"><label>Uang tunai diterima (Rp)</label><input type="number" min="0" id="paid" placeholder="Masukkan uang tunai" oninput="renderCart()"></div></div>
 <div id="qrisPaymentFields" style="display:none"><div class="field"><label>Nominal QRIS (Rp)</label><input type="number" min="0" id="qrisPaid" placeholder="Nominal QRIS" oninput="renderCart()"></div></div>
 <div class="total"><span>Kembalian</span><strong id="change">Rp0</strong></div>
@@ -78,8 +92,22 @@ footer{padding:18px;text-align:center;color:var(--muted);font-size:11px}
 </section>
 <section id="stok" class="page">
 <div class="topline"><div><h1>Stok Barang</h1><div class="muted">Catat barang masuk dan penyesuaian stok</div></div></div>
-<div class="panel"><h2>Tambah stok masuk</h2><div class="toolbar"><select id="stockProduct"></select><input id="stockQty" type="number" min="1" placeholder="Jumlah masuk"><input id="stockNote" placeholder="Catatan (opsional)"><button onclick="addStock()">Simpan Stok Masuk</button></div></div>
+<div class="panel"><h2>Penyesuaian stok</h2>
+<div class="stock-adjust-grid">
+<div class="field"><label>Barang / varian</label><select id="stockProduct"></select></div>
+<div class="field"><label>Jenis penyesuaian</label><select id="stockDirection"><option value="in">Tambah stok (+)</option><option value="out">Kurangi stok (−)</option><option value="set">Atur jumlah akhir (=)</option></select></div>
+<div class="field"><label>Jumlah</label><input id="stockQty" type="number" min="0" step="1" placeholder="Jumlah"></div>
+<div class="field"><label>Alasan / catatan</label><input id="stockNote" placeholder="Pembelian, rusak, koreksi stok..."></div>
+<button onclick="addStock()">Simpan Penyesuaian</button>
+</div><p class="muted" style="font-size:12px;margin:10px 0 0">Pengurangan stok tidak dapat membuat stok menjadi minus. Semua perubahan dicatat dalam riwayat stok.</p></div>
 <div class="panel"><h2>Daftar stok</h2><div class="tablewrap" id="stockTable"></div></div>
+</section>
+<section id="pelanggan" class="page">
+<div class="topline"><div><h1>Pelanggan & Piutang</h1><div class="muted">Data pelanggan, transaksi kredit, dan pembayaran cicilan</div></div></div>
+<div class="panel"><h2>Tambah pelanggan</h2><div class="toolbar"><input id="customerName" placeholder="Nama pelanggan"><input id="customerPhone" placeholder="Nomor telepon (opsional)"><input id="customerNote" placeholder="Alamat / catatan (opsional)"><button onclick="addCustomer()">Simpan pelanggan</button></div></div>
+<div class="cards"><div class="card"><div class="metric-label">Total pelanggan</div><div class="metric" id="customerCount">0</div></div><div class="card"><div class="metric-label">Total piutang aktif</div><div class="metric" id="debtTotal">Rp0</div></div></div>
+<div class="panel"><h2>Daftar pelanggan</h2><div class="tablewrap" id="customerTable"></div></div>
+<div class="panel"><h2>Daftar piutang</h2><div class="tablewrap" id="debtTable"></div></div>
 </section>
 <section id="transaksi" class="page">
 <div class="topline"><div><h1>Riwayat Transaksi</h1><div class="muted">Semua transaksi yang tersimpan</div></div><button class="secondary" onclick="exportCSV('transactions')">Ekspor CSV</button></div>
@@ -89,6 +117,19 @@ footer{padding:18px;text-align:center;color:var(--muted);font-size:11px}
 <div class="topline"><div><h1>Laporan Penjualan</h1><div class="muted">Ringkasan omzet dan keuntungan kotor</div></div><button class="secondary" onclick="exportCSV('report')">Ekspor CSV</button></div>
 <div class="panel"><div class="toolbar"><label class="field" style="flex:1">Dari tanggal<input type="date" id="fromDate" onchange="renderReport()"></label><label class="field" style="flex:1">Sampai tanggal<input type="date" id="toDate" onchange="renderReport()"></label></div>
 <div class="cards"><div class="card"><div class="metric-label">Total omzet</div><div class="metric" id="rOmzet">Rp0</div></div><div class="card"><div class="metric-label">Modal barang terjual</div><div class="metric" id="rModal">Rp0</div></div><div class="card"><div class="metric-label">Laba kotor (perkiraan)</div><div class="metric" id="rLaba">Rp0</div></div><div class="card"><div class="metric-label">Jumlah transaksi</div><div class="metric" id="rCount">0</div></div></div><div id="reportBreakdown"></div></div>
+</section>
+<section id="keuangan" class="page">
+<div class="topline"><div><h1>Keuangan</h1><div class="muted">Ringkasan arus kas dan pencatatan pendapatan serta pengeluaran</div></div></div>
+<div class="panel"><h2>Ringkasan Keuangan</h2><div class="toolbar"><label class="field" style="flex:1">Dari tanggal<input type="date" id="financeFrom" onchange="renderFinance()"></label><label class="field" style="flex:1">Sampai tanggal<input type="date" id="financeTo" onchange="renderFinance()"></label></div>
+<div class="cards"><div class="card" style="border-top:4px solid #2563eb"><div class="metric-label">Pendapatan penjualan</div><div class="metric" id="fSales">Rp0</div></div><div class="card" style="border-top:4px solid #059669"><div class="metric-label">Pendapatan lain</div><div class="metric" id="fOtherIncome">Rp0</div></div><div class="card" style="border-top:4px solid #dc2626"><div class="metric-label">Total pengeluaran</div><div class="metric" id="fExpenses">Rp0</div></div><div class="card" style="border-top:4px solid #7c2d12"><div class="metric-label">Total pemasukan</div><div class="metric" id="fIncome">Rp0</div></div><div class="card" style="border-top:4px solid #64748b"><div class="metric-label">Selisih pemasukan dan pengeluaran</div><div class="metric" id="fBalance">Rp0</div></div><div class="card" style="border-top:4px solid #16a34a"><div class="metric-label">Tunai diterima</div><div class="metric" id="fCash">Rp0</div></div><div class="card" style="border-top:4px solid #7c3aed"><div class="metric-label">QRIS diterima</div><div class="metric" id="fQris">Rp0</div></div><div class="card" style="border-top:4px solid #ea580c"><div class="metric-label">Tunai dibayar</div><div class="metric" id="fCashOut">Rp0</div></div><div class="card" style="border-top:4px solid #9333ea"><div class="metric-label">QRIS dibayar</div><div class="metric" id="fQrisOut">Rp0</div></div></div></div>
+<div class="grid2">
+<div class="panel"><h2>Pendapatan lain</h2>
+<input type="hidden" id="incomeId"><div class="field"><label>Tanggal *</label><input type="date" id="incomeDate"></div><div class="field"><label>Kategori *</label><select id="incomeCategory"><option value="">Pilih kategori</option><option>Pendapatan jasa</option><option>Pendapatan tambahan</option><option>Pendapatan lainnya</option></select></div><div class="field"><label>Nominal (Rp) *</label><input type="number" min="1" id="incomeAmount" placeholder="0"></div><div class="field"><label>Metode penerimaan *</label><select id="incomeMethod"><option value="">Pilih metode</option><option value="tunai">Tunai</option><option value="qris">QRIS</option></select></div><div class="field"><label>Keterangan</label><textarea id="incomeNote" rows="2"></textarea></div><div class="actions"><button id="incomeSaveBtn" onclick="saveIncome()">Simpan Pendapatan</button><button id="incomeCancelBtn" class="secondary" style="display:none" onclick="resetIncomeForm()">Batal</button></div>
+<div class="toolbar" style="margin-top:12px"><input type="date" id="incomeFilterFrom" onchange="renderIncomes()"><input type="date" id="incomeFilterTo" onchange="renderIncomes()"><button class="secondary" onclick="exportCSV('incomes')">Ekspor CSV</button></div><div class="tablewrap" id="incomeTable"></div></div>
+<div class="panel"><h2>Pengeluaran</h2>
+<input type="hidden" id="expenseId"><div class="field"><label>Tanggal *</label><input type="date" id="expenseDate"></div><div class="field"><label>Kategori *</label><select id="expenseCategory"><option value="">Pilih kategori</option><option>Pembelian kebutuhan toko</option><option>Listrik dan air</option><option>Transportasi</option><option>Gaji</option><option>Perawatan toko</option><option>Pengeluaran lainnya</option></select></div><div class="field"><label>Nominal (Rp) *</label><input type="number" min="1" id="expenseAmount" placeholder="0"></div><div class="field"><label>Metode pembayaran *</label><select id="expenseMethod"><option value="">Pilih metode</option><option value="tunai">Tunai</option><option value="qris">QRIS</option></select></div><div class="field"><label>Keterangan</label><textarea id="expenseNote" rows="2"></textarea></div><div class="actions"><button id="expenseSaveBtn" onclick="saveExpense()">Simpan Pengeluaran</button><button id="expenseCancelBtn" class="secondary" style="display:none" onclick="resetExpenseForm()">Batal</button></div>
+<div class="toolbar" style="margin-top:12px"><input type="date" id="expenseFilterFrom" onchange="renderExpenses()"><input type="date" id="expenseFilterTo" onchange="renderExpenses()"><button class="secondary" onclick="exportCSV('expenses')">Ekspor CSV</button></div><div class="tablewrap" id="expenseTable"></div></div>
+</div>
 </section>
 <section id="pengaturan" class="page">
 <div class="topline"><div><h1>Pengaturan Toko</h1><div class="muted">Identitas toko dan pencadangan data</div></div></div>
@@ -102,7 +143,7 @@ footer{padding:18px;text-align:center;color:var(--muted);font-size:11px}
 <div class="notice">Penting: gunakan akun kasir yang sama di semua perangkat. Hindari menyelesaikan transaksi secara bersamaan di beberapa perangkat agar perubahan stok tidak saling menimpa. Tetap lakukan backup berkala.</div>
 </section>
 <section id="receiptPrint" style="display:none"></section>
-<footer>Kasir Sembako POS • Simpan backup data secara berkala.</footer>
+<footer>Kasir Sembako POS • v1.3.3 • Simpan backup data secara berkala.</footer>
 </main></div>
 
 <div class="modal" id="productModal"><div class="modalbox"><div class="modalhead"><h2 id="productModalTitle">Tambah Barang</h2><button class="ghost small" onclick="closeProduct()">Tutup</button></div>
@@ -145,14 +186,23 @@ const today=()=>new Date().toISOString().slice(0,10);
 const rupiah=n=>'Rp'+Number(n||0).toLocaleString('id-ID');
 const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 let db=loadDB(),cart=[],checkoutBusy=false;
+db.customers=Array.isArray(db.customers)?db.customers:[];db.debts=Array.isArray(db.debts)?db.debts:[];
+db.incomes=Array.isArray(db.incomes)?db.incomes:[];db.expenses=Array.isArray(db.expenses)?db.expenses:[];
+db.tombstones=(db.tombstones&&typeof db.tombstones==='object')&&!Array.isArray(db.tombstones)?db.tombstones:{};
 db.settings={...{name:'Toko Sembako',address:'',phone:'',paperWidth:'58',autoPrint:'yes'},...(db.settings||{})};
 db.products=(db.products||[]).map(p=>{
   const hadLegacyStringVariants=Array.isArray(p.variants)&&p.variants.some(v=>typeof v==='string');
   const variants=Array.isArray(p.variants)?p.variants.map((v,i)=>typeof v==='string'?{id:'v_'+id(),name:v,code:(p.code||'VAR')+'-'+String(i+1).padStart(2,'0'),cost:Number(p.cost)||0,price:Number(p.price)||0,stock:0,min:0}:({...v,id:v.id||'v_'+id(),name:v.name||v.label||'Varian '+(i+1),code:v.code||((p.code||'VAR')+'-'+String(i+1).padStart(2,'0')),cost:Number(v.cost??p.cost)||0,price:Number(v.price??p.price)||0,stock:Math.max(0,Number(v.stock)||0),min:Math.max(0,Number(v.min)||0)})): [];
   return {...p,prices:Array.isArray(p.prices)?p.prices:[],variants,legacyStock:p.legacyStock??(hadLegacyStringVariants?(Number(p.stock)||0):0),stock:hadLegacyStringVariants?0:(Number(p.stock)||0)};
 });
-function seed(){return {products:[],transactions:[],stockLogs:[],settings:{name:'Toko Sembako',address:'',phone:'',paperWidth:'58',autoPrint:'yes'}}}
+function seed(){return {products:[],transactions:[],stockLogs:[],customers:[],debts:[],incomes:[],expenses:[],tombstones:{},settings:{name:'Toko Sembako',address:'',phone:'',paperWidth:'58',autoPrint:'yes'}}}
 function loadDB(){try{return JSON.parse(localStorage.getItem(KEY))||seed()}catch{return seed()}}
+function markDeleted(collectionName,idValue){
+  if(!collectionName||!idValue)return;
+  db.tombstones=db.tombstones&&typeof db.tombstones==='object'?db.tombstones:{};
+  db.tombstones[collectionName]=Array.isArray(db.tombstones[collectionName])?db.tombstones[collectionName]:[];
+  if(!db.tombstones[collectionName].includes(String(idValue)))db.tombstones[collectionName].push(String(idValue));
+}
 function saveDB(){
   // Simpan lokal lebih dulu agar data tidak hilang saat internet/Firebase bermasalah.
   localStorage.setItem(KEY,JSON.stringify(db));
@@ -164,9 +214,9 @@ function saveDB(){
   }
   return Promise.resolve();
 }
-function go(page){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===page));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===page));if(page==='kasir'){renderProducts();renderCart()}if(page==='barang')renderInventory();if(page==='stok')renderStock();if(page==='transaksi')renderTransactions();if(page==='laporan')renderReport();if(page==='dashboard')renderDashboard();if(page==='pengaturan')loadSettings()}
+function go(page){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===page));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===page));if(page==='kasir'){renderProducts();renderCart()}if(page==='barang')renderInventory();if(page==='stok')renderStock();if(page==='transaksi')renderTransactions();if(page==='laporan')renderReport();if(page==='keuangan')renderFinance();if(page==='dashboard')renderDashboard();if(page==='pengaturan')loadSettings();if(page==='pelanggan')renderCustomers()}
 document.getElementById('nav').addEventListener('click',e=>{let b=e.target.closest('button[data-page]');if(b)go(b.dataset.page)});
-function renderAll(){renderDashboard();renderProducts();renderInventory();renderStock();renderTransactions();renderReport();updateFilters()}
+function renderAll(){renderDashboard();renderProducts();renderInventory();renderStock();renderTransactions();renderReport();renderCustomers();renderFinance();updateFilters()}
 function updateFilters(){let cats=[...new Set(db.products.map(p=>p.category).filter(Boolean))];['categoryFilter','inventoryCat'].forEach(k=>{let el=document.getElementById(k),v=el.value;el.innerHTML='<option value="">Semua kategori</option>'+cats.map(c=>`<option>${esc(c)}</option>`).join('');el.value=v})}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function renderDashboard(){let tx=db.transactions.filter(t=>t.date===today());$('mOmzet').textContent=rupiah(tx.reduce((a,t)=>a+t.total,0));$('mTrx').textContent=tx.length;$('mBarang').textContent=db.products.length;let low=db.products.filter(p=>p.stock<=p.min);$('mLow').textContent=low.length;$('recent').innerHTML=tx.slice(-5).reverse().map(t=>`<div class="cart-row"><div><b>${esc(t.number)}</b><div class="muted">${t.time}</div></div><b>${rupiah(t.total)}</b></div>`).join('')||'<div class="empty">Belum ada transaksi hari ini</div>';$('lowList').innerHTML=low.slice(0,6).map(p=>`<div class="cart-row"><span>${esc(p.name)}</span><span class="low">${p.stock} tersisa</span></div>`).join('')||'<div class="empty">Stok aman</div>'}
@@ -273,7 +323,7 @@ function renderCart(){let el=$('cartItems');$('cartCount').textContent=cart.redu
 let sub=cart.reduce((a,c)=>a+c.price*c.qty,0),disc=Math.max(0,Number($('discount').value)||0),total=Math.max(0,sub-disc),paid=Number($('paid').value)||0,qris=Number($('qrisPaid')?.value)||0,method=$('paymentMethod')?.value||'tunai',received=method==='qris'?qris:method==='gabungan'?paid+qris:paid;$('subtotal').textContent=rupiah(sub);$('grandTotal').textContent=rupiah(total);$('change').textContent=rupiah(Math.max(0,received-total));$('checkoutBtn').disabled=!cart.length||received<total}
 function changeQty(key,d){let c=cart.find(x=>(x.key||x.id)===key),p=db.products.find(x=>x.id===c?.id);if(!c||!p)return;if(d>0){if(c.variantId){let v=p.variants.find(x=>x.id===c.variantId),used=cart.filter(x=>x.id===c.id&&x.variantId===c.variantId).reduce((a,x)=>a+x.qty,0);if(!v||used>=v.stock)return alert('Stok varian tidak mencukupi');}else{let used=cart.filter(x=>x.id===c.id&&!x.variantId).reduce((a,x)=>a+x.qty,0);if(used>=p.stock)return alert('Stok tidak mencukupi');}}c.qty+=d;if(c.qty<=0)removeCart(key);else renderCart()}
 function removeCart(key){cart=cart.filter(c=>(c.key||c.id)!==key);renderCart()}
-function updatePaymentFields(){let m=$('paymentMethod').value;$('cashPaymentFields').style.display=m==='qris'?'none':'block';$('qrisPaymentFields').style.display=m==='tunai'?'none':'block';renderCart()}
+function updatePaymentFields(){let m=$('paymentMethod').value;$('cashPaymentFields').style.display=m==='qris'?'none':'block';$('qrisPaymentFields').style.display=(m==='tunai'||m==='kredit')?'none':'block';$('customerCheckoutField').style.display=m==='kredit'?'block':'none';if(m==='kredit')populateCheckoutCustomers();renderCart()}
 function clearCart(){cart=[];$('discount').value=0;$('paid').value='';$('qrisPaid').value='';renderCart()}
 async function checkout(){
   if(checkoutBusy || !cart.length)return;
@@ -284,11 +334,18 @@ async function checkout(){
   const total=sub-disc;
   const cash=Number($('paid').value)||0,qris=Number($('qrisPaid').value)||0,method=$('paymentMethod').value;
   const paid=method==='qris'?qris:method==='gabungan'?cash+qris:cash;
-  if(paid<total){checkoutBusy=false;renderCart();return alert('Total pembayaran kurang')}
+  const creditCustomerId=method==='kredit'?($('checkoutCustomer').value||''):'';
+  if(method==='kredit'&&!creditCustomerId){checkoutBusy=false;renderCart();return alert('Pilih pelanggan untuk transaksi kredit.')}
+  if(method==='kredit'&&paid>total){checkoutBusy=false;renderCart();return alert('Uang muka tidak boleh melebihi total transaksi.')}
+  if(method!=='kredit'&&paid<total){checkoutBusy=false;renderCart();return alert('Total pembayaran kurang')}
   if(method==='tunai'&&cash<total){checkoutBusy=false;renderCart();return alert('Uang tunai kurang')}
   if(method==='qris'&&qris<total){checkoutBusy=false;renderCart();return alert('Pembayaran QRIS kurang')}
   for(const c of cart){const p=db.products.find(x=>x.id===c.id);if(!p){checkoutBusy=false;renderCart();return alert('Barang tidak ditemukan.');}if(c.variantId){const v=(p.variants||[]).find(x=>x.id===c.variantId);if(!v||v.stock<c.qty){checkoutBusy=false;renderCart();return alert('Stok varian '+(v?.name||c.variant||p.name)+' tidak mencukupi');}}else if(p.stock<c.qty){checkoutBusy=false;renderCart();return alert('Stok '+p.name+' tidak mencukupi');}}
-  const tx={id:id(),number:'TRX-'+Date.now().toString().slice(-8),date:today(),time:new Date().toLocaleTimeString('id-ID'),items:cart.map(c=>({...c})),subtotal:sub,discount:disc,total,paid,cashPaid:method==='qris'?0:cash,qrisPaid:method==='tunai'?0:qris,paymentMethod:method,change:Math.max(0,paid-total)};
+  const change=method==='kredit'?0:Math.max(0,paid-total);
+  const cashPaidGiven=method==='qris'?0:cash;
+  const cashPaidNet=method==='qris'?0:Math.max(0,cashPaidGiven-change);
+  const tx={id:id(),number:'TRX-'+Date.now().toString().slice(-8),date:today(),time:new Date().toLocaleTimeString('id-ID'),items:cart.map(c=>({...c})),subtotal:sub,discount:disc,total,paid,cashPaid:cashPaidGiven,cashPaidGiven,cashPaidNet,qrisPaid:method==='tunai'?0:qris,paymentMethod:method,customerId:creditCustomerId||null,change,outstanding:method==='kredit'?Math.max(0,total-paid):0,syncUpdatedAt:new Date().toISOString()};
+  if(method==='kredit'){const customer=db.customers.find(c=>c.id===creditCustomerId);tx.customerName=customer?.name||'';const debtId=id();const downPaymentId=paid>0?id():null;db.debts.push({id:debtId,transactionId:tx.id,transactionNumber:tx.number,customerId:creditCustomerId,customerName:tx.customerName,date:today(),total,paid:Math.min(total,paid),outstanding:Math.max(0,total-paid),payments:paid>0?[{id:downPaymentId,kind:'downPayment',debtId,transactionId:tx.id,transactionNumber:tx.number,date:today(),time:tx.time,amount:paid,method:qris>0?'qris':'tunai'}]:[],syncUpdatedAt:new Date().toISOString()});}
   cart.forEach(c=>{const p=db.products.find(x=>x.id===c.id);if(c.variantId){const v=p.variants.find(x=>x.id===c.variantId);v.stock-=c.qty;p.stock=p.variants.reduce((a,x)=>a+(Number(x.stock)||0),0);}else p.stock-=c.qty;});
   db.transactions.push(tx);
   try{
@@ -374,24 +431,217 @@ function saveProduct(){
   const otherCodes=db.products.filter(x=>x.id!==pid).flatMap(x=>[x.code,...(x.variants||[]).map(v=>typeof v==='string'?'':v.code)].filter(Boolean).map(c=>String(c).toUpperCase()));
   if(codes.some(c=>otherCodes.includes(c))||($('pCode').value.trim()&&otherCodes.includes($('pCode').value.trim().toUpperCase())))return alert('Kode produk atau varian sudah digunakan produk lain.');
   let ix=db.products.findIndex(x=>x.id===pid),old=ix>=0?db.products[ix]:null;
-  let p={id:pid||id(),name,code:$('pCode').value.trim(),category:$('pCategory').value.trim()||'Umum',cost,price,prices,variants,stock:variants.length?variants.reduce((a,v)=>a+v.stock,0):Math.max(0,Number($('pStock').value)||0),min:variants.length?variants.reduce((a,v)=>a+v.min,0):Math.max(0,Number($('pMin').value)||0),legacyStock:old?.legacyStock||0};
+  let p={id:pid||id(),name,code:$('pCode').value.trim(),category:$('pCategory').value.trim()||'Umum',cost,price,prices,variants,stock:variants.length?variants.reduce((a,v)=>a+v.stock,0):Math.max(0,Number($('pStock').value)||0),min:variants.length?variants.reduce((a,v)=>a+v.min,0):Math.max(0,Number($('pMin').value)||0),legacyStock:old?.legacyStock||0,syncUpdatedAt:new Date().toISOString()};
   if(ix>=0){if(!variants.length)p.stock=old.stock;p.id=old.id;db.products[ix]=p;}
   else {db.products.push(p);db.stockLogs.push({date:today(),time:new Date().toLocaleTimeString('id-ID'),product:p.name,qty:p.stock,note:'Stok awal'});}
   closeProduct();saveDB();
 }
 function renderInventory(){let q=$('inventorySearch').value.toLowerCase(),cat=$('inventoryCat').value,ps=db.products.filter(p=>(p.name.toLowerCase().includes(q)||(p.code||'').toLowerCase().includes(q)||(p.variants||[]).some(v=>String(v.code||'').toLowerCase().includes(q)))&&(!cat||p.category===cat));$('inventoryTable').innerHTML=ps.length?`<table><thead><tr><th>Barang / Kode</th><th>Kategori</th><th>Modal</th><th>Harga jual</th><th>Varian / Kode / Stok</th><th>Stok total</th><th>Aksi</th></tr></thead><tbody>${ps.map(p=>{let total=(p.variants||[]).length?p.variants.reduce((a,v)=>a+(Number(v.stock)||0),0):p.stock;return `<tr><td><b>${esc(p.name)}</b><br><span class="muted">${esc(p.code)}</span></td><td>${esc(p.category)}</td><td>${rupiah(p.cost)}</td><td>${rupiah(p.price)}${(p.prices||[]).map(x=>'<br>'+esc(x.label)+': '+rupiah(x.price)).join('')}</td><td>${(p.variants||[]).map(v=>`<div><b>${esc(v.name)}</b><br><span class="muted">${esc(v.code)} • ${rupiah(v.price)} • Stok ${v.stock}</span></div>`).join('')||'-'}</td><td class="${total<=(p.min||0)?'low':''}">${total}</td><td><div class="actions"><button class="small secondary" onclick="editProduct('${p.id}')">Edit</button><button class="small danger" onclick="deleteProduct('${p.id}')">Hapus</button></div></td></tr>`}).join('')}</tbody></table>`:'<div class="empty">Belum ada barang</div>'}
 function editProduct(pid){openProduct(db.products.find(p=>p.id===pid))}
-function deleteProduct(pid){if(!confirm('Hapus barang ini? Riwayat transaksi lama tetap tersimpan.'))return;db.products=db.products.filter(p=>p.id!==pid);saveDB()}
-function renderStock(){$('stockProduct').innerHTML=db.products.flatMap(p=>(p.variants||[]).length?p.variants.map(v=>`<option value="${p.id}::${v.id}">${esc(p.name)} - ${esc(v.name)} (stok: ${v.stock})</option>`):[`<option value="${p.id}">${esc(p.name)} (stok: ${p.stock})</option>`]).join('');$('stockTable').innerHTML=db.stockLogs.length?`<table><thead><tr><th>Tanggal</th><th>Barang</th><th>Jumlah masuk</th><th>Catatan</th></tr></thead><tbody>${db.stockLogs.slice().reverse().map(x=>`<tr><td>${x.date} ${x.time||''}</td><td>${esc(x.product)}</td><td>+${x.qty}</td><td>${esc(x.note||'-')}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Belum ada catatan stok masuk</div>'}
-function addStock(){let value=$('stockProduct').value,qty=Number($('stockQty').value);if(!value||!Number.isInteger(qty)||qty<=0)return alert('Pilih barang dan masukkan jumlah bulat lebih dari 0.');let [pid,vid]=value.split('::'),p=db.products.find(x=>x.id===pid);if(!p)return alert('Barang tidak ditemukan.');let label=p.name;if(vid){let v=(p.variants||[]).find(x=>x.id===vid);if(!v)return alert('Varian tidak ditemukan.');v.stock+=qty;p.stock=(p.variants||[]).reduce((a,x)=>a+(Number(x.stock)||0),0);label+=' - '+v.name;}else p.stock+=qty;db.stockLogs.push({date:today(),time:new Date().toLocaleTimeString('id-ID'),product:label,qty,note:$('stockNote').value});$('stockQty').value='';$('stockNote').value='';saveDB()}
+function deleteProduct(pid){if(!confirm('Hapus barang ini? Riwayat transaksi lama tetap tersimpan.'))return;markDeleted('products',pid);db.products=db.products.filter(p=>p.id!==pid);saveDB()}
+function renderStock(){
+  const select=$('stockProduct'),previous=select.value;
+  select.innerHTML='<option value="">Pilih barang...</option>'+db.products.flatMap(p=>(p.variants||[]).length?p.variants.map(v=>`<option value="${p.id}::${v.id}">${esc(p.name)} - ${esc(v.name)} (stok: ${v.stock})</option>`):[`<option value="${p.id}">${esc(p.name)} (stok: ${p.stock})</option>`]).join('');
+  if([...select.options].some(o=>o.value===previous))select.value=previous;
+  $('stockTable').innerHTML=db.stockLogs.length?`<table><thead><tr><th>Tanggal</th><th>Barang</th><th>Perubahan</th><th>Stok akhir</th><th>Alasan / catatan</th></tr></thead><tbody>${db.stockLogs.slice().reverse().map(x=>{let q=Number(x.qty)||0;return `<tr><td>${esc(x.date)} ${esc(x.time||'')}</td><td>${esc(x.product)}</td><td class="${q>=0?'stock-log-positive':'stock-log-negative'}">${q>0?'+':''}${q}</td><td>${Number.isFinite(Number(x.balance))?Number(x.balance):'-'}</td><td>${esc(x.note||'-')}</td></tr>`}).join('')}</tbody></table>`:'<div class="empty">Belum ada catatan penyesuaian stok</div>';
+}
+function addStock(){
+  let value=$('stockProduct').value,qty=Number($('stockQty').value),direction=$('stockDirection').value;
+  if(!value||$('stockQty').value===''||!Number.isInteger(qty)||qty<(direction==='set'?0:1))return alert('Pilih barang dan masukkan jumlah bulat yang valid.');
+  let [pid,vid]=value.split('::'),p=db.products.find(x=>x.id===pid);if(!p)return alert('Barang tidak ditemukan.');
+  let target=p,label=p.name;if(vid){target=(p.variants||[]).find(x=>x.id===vid);if(!target)return alert('Varian tidak ditemukan.');label+=' - '+target.name;}
+  const before=Math.max(0,Number(target.stock)||0);let after=direction==='in'?before+qty:direction==='out'?before-qty:qty;
+  if(after<0)return alert('Stok tidak mencukupi untuk pengurangan tersebut.');
+  const delta=after-before;if(delta===0)return alert('Tidak ada perubahan stok.');
+  target.stock=after;if(vid)p.stock=(p.variants||[]).reduce((a,x)=>a+(Number(x.stock)||0),0);
+  const action=direction==='in'?'Stok masuk':direction==='out'?'Stok keluar':'Koreksi stok';
+  db.stockLogs.push({id:id(),date:today(),time:new Date().toLocaleTimeString('id-ID'),product:label,qty:delta,before,balance:after,action,note:$('stockNote').value.trim()||action,syncUpdatedAt:new Date().toISOString()});
+  $('stockQty').value='';$('stockNote').value='';saveDB();
+}
+
+function populateCheckoutCustomers(){
+  const el=$('checkoutCustomer');if(!el)return;const old=el.value;
+  el.innerHTML='<option value="">Pilih pelanggan...</option>'+db.customers.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}${c.phone?' • '+esc(c.phone):''}</option>`).join('');
+  if(db.customers.some(c=>c.id===old))el.value=old;
+}
+function addCustomer(){
+  const name=$('customerName').value.trim();if(!name)return alert('Nama pelanggan wajib diisi.');
+  db.customers.push({id:id(),name,phone:$('customerPhone').value.trim(),note:$('customerNote').value.trim(),createdAt:today(),syncUpdatedAt:new Date().toISOString()});
+  $('customerName').value='';$('customerPhone').value='';$('customerNote').value='';
+  saveDB();renderCustomers();populateCheckoutCustomers();
+}
+function renderCustomers(){
+  if(!$('customerTable'))return;
+  $('customerCount').textContent=db.customers.length;
+  const outstanding=db.debts.reduce((a,d)=>a+Math.max(0,Number(d.outstanding)||0),0);
+  $('debtTotal').textContent=rupiah(outstanding);
+  $('customerTable').innerHTML=db.customers.length?`<table><thead><tr><th>Nama</th><th>Telepon</th><th>Catatan</th><th>Piutang</th></tr></thead><tbody>${db.customers.map(c=>{let bal=db.debts.filter(d=>d.customerId===c.id).reduce((a,d)=>a+(Number(d.outstanding)||0),0);return `<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.phone||'-')}</td><td>${esc(c.note||'-')}</td><td>${rupiah(bal)}</td></tr>`}).join('')}</tbody></table>`:'<div class="empty">Belum ada pelanggan. Tambahkan pelanggan di atas.</div>';
+  const active=db.debts.filter(d=>(Number(d.outstanding)||0)>0);
+  $('debtTable').innerHTML=active.length?`<table><thead><tr><th>Pelanggan</th><th>Transaksi</th><th>Tanggal</th><th>Total</th><th>Dibayar</th><th>Sisa</th><th>Aksi</th></tr></thead><tbody>${active.map(d=>`<tr><td>${esc(d.customerName||'')}</td><td>${esc(d.transactionNumber||'')}</td><td>${esc(d.date||'')}</td><td>${rupiah(d.total)}</td><td>${rupiah(d.paid)}</td><td class="low">${rupiah(d.outstanding)}</td><td><button class="small" onclick="recordDebtPayment('${d.id}')">Catat cicilan</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Tidak ada piutang aktif.</div>';
+  populateCheckoutCustomers();
+}
+async function recordDebtPayment(debtId){
+  const d=db.debts.find(x=>x.id===debtId);if(!d)return;
+  const raw=prompt('Masukkan jumlah cicilan. Sisa piutang: '+rupiah(d.outstanding));
+  if(raw===null)return;const amount=Number(raw);
+  if(!Number.isFinite(amount)||amount<=0||amount>d.outstanding)return alert('Jumlah cicilan tidak valid atau melebihi sisa piutang.');
+  const method=prompt('Metode pembayaran: tunai atau qris','tunai');if(!['tunai','qris'].includes((method||'').toLowerCase()))return alert('Metode pembayaran harus tunai atau qris.');
+  d.paid=(Number(d.paid)||0)+amount;d.outstanding=Math.max(0,Number(d.total)-d.paid);
+  d.payments=Array.isArray(d.payments)?d.payments:[];d.payments.push({id:id(),kind:'installment',debtId:d.id,transactionId:d.transactionId||null,transactionNumber:d.transactionNumber||null,date:today(),time:new Date().toLocaleTimeString('id-ID'),amount,method:method.toLowerCase()});d.syncUpdatedAt=new Date().toISOString();
+  try{await saveDB();renderCustomers();alert('Cicilan berhasil dicatat. Sisa piutang: '+rupiah(d.outstanding));}catch(e){alert('Cicilan tersimpan lokal, tetapi sinkronisasi cloud gagal.')}
+}
 function renderTransactions(){let d=$('trxDate').value,q=$('trxSearch').value.toLowerCase(),ts=db.transactions.filter(t=>(!d||t.date===d)&&t.number.toLowerCase().includes(q)).slice().reverse();$('transactionTable').innerHTML=ts.length?`<table><thead><tr><th>Nomor</th><th>Tanggal</th><th>Item</th><th>Total</th><th>Bayar</th><th>Aksi</th></tr></thead><tbody>${ts.map(t=>`<tr><td><b>${t.number}</b></td><td>${t.date}<br>${t.time}</td><td>${t.items.reduce((a,i)=>a+i.qty,0)}</td><td>${rupiah(t.total)}</td><td>${rupiah(t.paid)}</td><td><button class="small secondary" onclick="reprint('${t.id}')">Struk</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Transaksi tidak ditemukan</div>'}
 function reprint(tid){let t=db.transactions.find(x=>x.id===tid);if(t)printReceipt(t)}
 function renderReport(){let from=$('fromDate').value||'0000-00-00',to=$('toDate').value||'9999-99-99',ts=db.transactions.filter(t=>t.date>=from&&t.date<=to),sales=ts.reduce((a,t)=>a+t.total,0),cost=ts.reduce((a,t)=>a+t.items.reduce((b,i)=>b+i.cost*i.qty,0),0);$('rOmzet').textContent=rupiah(sales);$('rModal').textContent=rupiah(cost);$('rLaba').textContent=rupiah(sales-cost);$('rCount').textContent=ts.length;let by={};ts.forEach(t=>t.items.forEach(i=>by[i.name]=(by[i.name]||0)+i.qty));$('reportBreakdown').innerHTML='<h2>Barang terjual</h2>'+(Object.keys(by).length?`<table><thead><tr><th>Nama barang</th><th>Jumlah terjual</th></tr></thead><tbody>${Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([n,q])=>`<tr><td>${esc(n)}</td><td>${q}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Belum ada penjualan pada periode ini</div>')}
-function saveSettings(){db.settings={...db.settings,name:$('storeName').value.trim()||'Toko Sembako',address:$('storeAddress').value.trim(),phone:$('storePhone').value.trim()};saveDB();alert('Pengaturan tersimpan')}
+function financeDateInRange(date,fromId,toId){
+  const from=$(fromId)?.value||'0000-00-00',to=$(toId)?.value||'9999-99-99';
+  return date>=from&&date<=to;
+}
+let financeIncomeBusy=false,financeExpenseBusy=false;
+function setDefaultFinanceDates(){
+  if($('incomeDate')&&!$('incomeDate').value)$('incomeDate').value=today();
+  if($('expenseDate')&&!$('expenseDate').value)$('expenseDate').value=today();
+}
+function resetIncomeForm(){
+  $('incomeId').value='';$('incomeDate').value=today();$('incomeCategory').value='';$('incomeAmount').value='';$('incomeMethod').value='';$('incomeNote').value='';
+  $('incomeSaveBtn').textContent='Simpan Pendapatan';$('incomeSaveBtn').disabled=false;$('incomeCancelBtn').style.display='none';
+  financeIncomeBusy=false;
+}
+function resetExpenseForm(){
+  $('expenseId').value='';$('expenseDate').value=today();$('expenseCategory').value='';$('expenseAmount').value='';$('expenseMethod').value='';$('expenseNote').value='';
+  $('expenseSaveBtn').textContent='Simpan Pengeluaran';$('expenseSaveBtn').disabled=false;$('expenseCancelBtn').style.display='none';
+  financeExpenseBusy=false;
+}
+async function saveIncome(){
+  if(financeIncomeBusy)return;
+  const date=$('incomeDate').value,category=$('incomeCategory').value,amount=Number($('incomeAmount').value),method=$('incomeMethod').value,note=$('incomeNote').value.trim(),editId=$('incomeId').value;
+  if(!date)return alert('Tanggal wajib diisi.');
+  if(!category)return alert('Kategori wajib diisi.');
+  if(!Number.isFinite(amount)||amount<=0)return alert('Nominal harus berupa angka lebih besar dari nol.');
+  if(!['tunai','qris'].includes(method))return alert('Metode penerimaan wajib dipilih.');
+  financeIncomeBusy=true;$('incomeSaveBtn').disabled=true;
+  try{
+    const item={id:editId||id(),date,category,amount,method,note,updatedAt:new Date().toISOString()};
+    if(editId){const i=db.incomes.findIndex(x=>x.id===editId);if(i>=0)db.incomes[i]=item;else db.incomes.push(item);}else db.incomes.push(item);
+    await saveDB();resetIncomeForm();renderIncomes();renderFinance();alert(editId?'Pendapatan berhasil diperbarui.':'Pendapatan berhasil disimpan.');
+  }catch(e){console.error(e);alert('Pendapatan tersimpan lokal, tetapi sinkronisasi cloud gagal.');resetIncomeForm();}
+}
+async function saveExpense(){
+  if(financeExpenseBusy)return;
+  const date=$('expenseDate').value,category=$('expenseCategory').value,amount=Number($('expenseAmount').value),method=$('expenseMethod').value,note=$('expenseNote').value.trim(),editId=$('expenseId').value;
+  if(!date)return alert('Tanggal wajib diisi.');
+  if(!category)return alert('Kategori wajib diisi.');
+  if(!Number.isFinite(amount)||amount<=0)return alert('Nominal harus berupa angka lebih besar dari nol.');
+  if(!['tunai','qris'].includes(method))return alert('Metode pembayaran wajib dipilih.');
+  financeExpenseBusy=true;$('expenseSaveBtn').disabled=true;
+  try{
+    const item={id:editId||id(),date,category,amount,method,note,updatedAt:new Date().toISOString()};
+    if(editId){const i=db.expenses.findIndex(x=>x.id===editId);if(i>=0)db.expenses[i]=item;else db.expenses.push(item);}else db.expenses.push(item);
+    await saveDB();resetExpenseForm();renderExpenses();renderFinance();alert(editId?'Pengeluaran berhasil diperbarui.':'Pengeluaran berhasil disimpan.');
+  }catch(e){console.error(e);alert('Pengeluaran tersimpan lokal, tetapi sinkronisasi cloud gagal.');resetExpenseForm();}
+}
+function editIncome(incomeId){
+  const x=db.incomes.find(v=>v.id===incomeId);if(!x)return;
+  $('incomeId').value=x.id;$('incomeDate').value=x.date;$('incomeCategory').value=x.category;$('incomeAmount').value=x.amount;$('incomeMethod').value=x.method;$('incomeNote').value=x.note||'';
+  $('incomeSaveBtn').textContent='Simpan Perubahan';$('incomeCancelBtn').style.display='inline-block';
+}
+function editExpense(expenseId){
+  const x=db.expenses.find(v=>v.id===expenseId);if(!x)return;
+  $('expenseId').value=x.id;$('expenseDate').value=x.date;$('expenseCategory').value=x.category;$('expenseAmount').value=x.amount;$('expenseMethod').value=x.method;$('expenseNote').value=x.note||'';
+  $('expenseSaveBtn').textContent='Simpan Perubahan';$('expenseCancelBtn').style.display='inline-block';
+}
+async function deleteIncome(incomeId){
+  if(!confirm('Hapus pendapatan lain ini?'))return;
+  markDeleted('incomes',incomeId);
+  db.incomes=db.incomes.filter(x=>x.id!==incomeId);
+  try{await saveDB();resetIncomeForm();renderIncomes();renderFinance();}catch(e){alert('Penghapusan tersimpan lokal, tetapi sinkronisasi cloud gagal.');}
+}
+async function deleteExpense(expenseId){
+  if(!confirm('Hapus pengeluaran ini?'))return;
+  markDeleted('expenses',expenseId);
+  db.expenses=db.expenses.filter(x=>x.id!==expenseId);
+  try{await saveDB();resetExpenseForm();renderExpenses();renderFinance();}catch(e){alert('Penghapusan tersimpan lokal, tetapi sinkronisasi cloud gagal.');}
+}
+function renderIncomes(){
+  setDefaultFinanceDates();
+  const from=$('incomeFilterFrom')?.value||'0000-00-00',to=$('incomeFilterTo')?.value||'9999-99-99';
+  const rows=db.incomes.filter(x=>x.date>=from&&x.date<=to).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  $('incomeTable').innerHTML=rows.length?`<table><thead><tr><th>Tanggal</th><th>Kategori</th><th>Nominal</th><th>Metode</th><th>Keterangan</th><th>Aksi</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(formatIndoDate(x.date))}</td><td>${esc(x.category)}</td><td><b>${rupiah(x.amount)}</b></td><td>${x.method==='qris'?'QRIS':'Tunai'}</td><td>${esc(x.note||'-')}</td><td><div class="actions"><button class="small secondary" onclick="editIncome('${esc(x.id)}')">Edit</button><button class="small danger" onclick="deleteIncome('${esc(x.id)}')">Hapus</button></div></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Belum ada pendapatan lain</div>';
+}
+function renderExpenses(){
+  setDefaultFinanceDates();
+  const from=$('expenseFilterFrom')?.value||'0000-00-00',to=$('expenseFilterTo')?.value||'9999-99-99';
+  const rows=db.expenses.filter(x=>x.date>=from&&x.date<=to).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  $('expenseTable').innerHTML=rows.length?`<table><thead><tr><th>Tanggal</th><th>Kategori</th><th>Nominal</th><th>Metode</th><th>Keterangan</th><th>Aksi</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(formatIndoDate(x.date))}</td><td>${esc(x.category)}</td><td><b>${rupiah(x.amount)}</b></td><td>${x.method==='qris'?'QRIS':'Tunai'}</td><td>${esc(x.note||'-')}</td><td><div class="actions"><button class="small secondary" onclick="editExpense('${esc(x.id)}')">Edit</button><button class="small danger" onclick="deleteExpense('${esc(x.id)}')">Hapus</button></div></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Belum ada pengeluaran</div>';
+}
+function formatIndoDate(date){
+  if(!date)return '-';const d=new Date(date+'T00:00:00');return Number.isNaN(d.getTime())?date:d.toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'});
+}
+function renderFinance(){
+  setDefaultFinanceDates();
+  const from=$('financeFrom')?.value||'0000-00-00',to=$('financeTo')?.value||'9999-99-99';
+  const inRange=d=>d&&d>=from&&d<=to;
+  let sales=0,cashIn=0,qrisIn=0;
+  db.transactions.filter(t=>inRange(t.date)).forEach(t=>{
+    sales+=Math.max(0,Number(t.total)||0);
+    const change=Math.max(0,Number(t.change)||0);
+    if(Number.isFinite(Number(t.cashPaidNet)))cashIn+=Math.max(0,Number(t.cashPaidNet)||0);
+    else if(t.paymentMethod==='tunai')cashIn+=Math.max(0,(Number(t.cashPaid??t.paid)||0)-change);
+    else if(t.paymentMethod==='gabungan')cashIn+=Math.max(0,(Number(t.cashPaid||0))-change);
+    else if(t.paymentMethod==='kredit')cashIn+=Math.max(0,Number(t.cashPaid||0));
+    qrisIn+=t.paymentMethod==='qris'||t.paymentMethod==='gabungan'||t.paymentMethod==='kredit'
+      ?Math.max(0,Number(t.qrisPaid)||0):0;
+  });
+  db.debts.forEach(d=>{
+    (d.payments||[]).forEach((p,index)=>{
+      if(!inRange(p.date))return;
+      const amount=Number(p.amount)||0;
+      let isInitialPayment=p.kind==='downPayment';
+      if(p.kind==='installment')isInitialPayment=false;
+      if(!p.kind){
+        const tx=db.transactions.find(t=>t.id===d.transactionId||(d.transactionNumber&&t.number===d.transactionNumber));
+        isInitialPayment=index===0&&!!tx&&tx.date===p.date&&amount===Math.max(0,Number(tx.paid)||0);
+      }
+      if(isInitialPayment)return;
+      if(p.method==='qris')qrisIn+=amount;else cashIn+=amount;
+    });
+  });
+  const other=db.incomes.filter(x=>inRange(x.date));
+  const expenses=db.expenses.filter(x=>inRange(x.date));
+  const otherTotal=other.reduce((a,x)=>a+(Number(x.amount)||0),0);
+  const expenseTotal=expenses.reduce((a,x)=>a+(Number(x.amount)||0),0);
+  other.forEach(x=>x.method==='qris'?qrisIn+=(Number(x.amount)||0):cashIn+=(Number(x.amount)||0));
+  let cashOut=0,qrisOut=0;
+  expenses.forEach(x=>x.method==='qris'?qrisOut+=(Number(x.amount)||0):cashOut+=(Number(x.amount)||0));
+  $('fSales').textContent=rupiah(sales);$('fOtherIncome').textContent=rupiah(otherTotal);
+  $('fExpenses').textContent=rupiah(expenseTotal);$('fIncome').textContent=rupiah(sales+otherTotal);
+  $('fBalance').textContent=rupiah((sales+otherTotal)-expenseTotal);$('fCash').textContent=rupiah(cashIn);
+  $('fQris').textContent=rupiah(qrisIn);
+  $('fCashOut').textContent=rupiah(cashOut);$('fQrisOut').textContent=rupiah(qrisOut);
+  renderIncomes();renderExpenses();
+}
+function saveSettings(){db.settings={...db.settings,name:$('storeName').value.trim()||'Toko Sembako',address:$('storeAddress').value.trim(),phone:$('storePhone').value.trim(),syncUpdatedAt:new Date().toISOString()};saveDB();alert('Pengaturan tersimpan')}
 function loadSettings(){$('storeName').value=db.settings.name||'';$('storeAddress').value=db.settings.address||'';$('storePhone').value=db.settings.phone||'';if($('paperWidth'))$('paperWidth').value=db.settings.paperWidth||'58';if($('autoPrint'))$('autoPrint').value=db.settings.autoPrint||'yes'}
 function backupData(){let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='backup-kasir-'+today()+'.json';a.click();URL.revokeObjectURL(a.href)}
-function restoreData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!Array.isArray(x.products)||!Array.isArray(x.transactions))throw 0;if(confirm('Pulihkan backup? Data saat ini akan diganti.')){db={...seed(),...x};saveDB();alert('Backup berhasil dipulihkan')}}catch{alert('File backup tidak valid')}e.target.value=''};r.readAsText(f)}
-function exportCSV(kind){let rows;if(kind==='transactions'){rows=[['Nomor','Tanggal','Jam','Subtotal','Diskon','Total','Bayar','Kembalian'],...db.transactions.map(t=>[t.number,t.date,t.time,t.subtotal,t.discount,t.total,t.paid,t.change])]}else{rows=[['Nomor','Tanggal','Barang','Qty','Harga jual','Harga modal','Total'],...db.transactions.flatMap(t=>t.items.map(i=>[t.number,t.date,i.name,i.qty,i.price,i.cost,i.qty*i.price]))]}let csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='laporan-kasir-'+today()+'.csv';a.click();URL.revokeObjectURL(a.href)}
+function restoreData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!Array.isArray(x.products)||!Array.isArray(x.transactions))throw 0;if(confirm('Pulihkan backup? Data saat ini akan diganti.')){db={...seed(),...x,tombstones:(x.tombstones&&typeof x.tombstones==='object'&&!Array.isArray(x.tombstones))?x.tombstones:{}};saveDB();alert('Backup berhasil dipulihkan')}}catch{alert('File backup tidak valid')}e.target.value=''};r.readAsText(f)}
+function exportCSV(kind){
+  let rows,filename='laporan-kasir-'+today()+'.csv';
+  if(kind==='transactions'){
+    rows=[['Nomor','Tanggal','Jam','Subtotal','Diskon','Total','Bayar','Kembalian'],...db.transactions.map(t=>[t.number,t.date,t.time,t.subtotal,t.discount,t.total,t.paid,t.change])];
+  }else if(kind==='incomes'){
+    const from=$('incomeFilterFrom')?.value||'0000-00-00',to=$('incomeFilterTo')?.value||'9999-99-99';
+    rows=[['Tanggal','Kategori','Nominal','Metode','Keterangan'],...db.incomes.filter(x=>x.date>=from&&x.date<=to).sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(x=>[x.date,x.category,x.amount,x.method==='qris'?'QRIS':'Tunai',x.note||''])];
+    filename='pendapatan-lain-'+today()+'.csv';
+  }else if(kind==='expenses'){
+    const from=$('expenseFilterFrom')?.value||'0000-00-00',to=$('expenseFilterTo')?.value||'9999-99-99';
+    rows=[['Tanggal','Kategori','Nominal','Metode','Keterangan'],...db.expenses.filter(x=>x.date>=from&&x.date<=to).sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(x=>[x.date,x.category,x.amount,x.method==='qris'?'QRIS':'Tunai',x.note||''])];
+    filename='pengeluaran-'+today()+'.csv';
+  }else{
+    rows=[['Nomor','Tanggal','Barang','Qty','Harga jual','Harga modal','Total'],...db.transactions.flatMap(t=>t.items.map(i=>[t.number,t.date,i.name,i.qty,i.price,i.cost,i.qty*i.price]))];
+  }
+  let csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n'),a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),0);
+}
 function $(x){return document.getElementById(x)}
 renderAll();loadSettings();if($('paymentMethod'))updatePaymentFields();
 
@@ -411,8 +661,52 @@ window.cloudSaving = false;
 let cloudDb = null;
 let cloudUnsubs = [];
 let cloudSaveQueue = Promise.resolve();
-let cloudLoaded = {products:false,transactions:false,stockLogs:false,settings:false};
-let cloudData = {products:[],transactions:[],stockLogs:[],settings:null};
+let deletionFlushPromise = null;
+let isFlushingDeletions = false;
+let cloudInitialLoadInProgress = false;
+let cloudLoaded = {products:false,transactions:false,stockLogs:false,customers:false,debts:false,incomes:false,expenses:false,deletionRegistry:false,settings:false};
+let cloudData = {products:[],transactions:[],stockLogs:[],customers:[],debts:[],incomes:[],expenses:[],deletionRegistry:[],settings:null};
+
+function getPendingDeletionIds(){
+  const pending=[];
+  Object.keys(db.tombstones||{}).forEach(collectionName=>{
+    (Array.isArray(db.tombstones[collectionName])?db.tombstones[collectionName]:[]).forEach(documentId=>{
+      pending.push({collectionName,documentId:String(documentId)});
+    });
+  });
+  return pending;
+}
+
+function mergeCloudCollection(localItems,remoteItems,collectionName){
+  const local=Array.isArray(localItems)?localItems:[];
+  const remote=Array.isArray(remoteItems)?remoteItems:[];
+  const tombstoned=new Set((db.tombstones&&db.tombstones[collectionName])||[]);
+  (cloudData.deletionRegistry||[]).forEach(marker=>{
+    if(marker&&marker.collectionName===collectionName&&marker.documentId!=null)tombstoned.add(String(marker.documentId));
+  });
+  const merged=new Map();
+  remote.forEach(item=>{if(item&&item.id&&!tombstoned.has(String(item.id)))merged.set(String(item.id),item)});
+  local.forEach(item=>{
+    if(!item||!item.id||tombstoned.has(String(item.id)))return;
+    const remoteItem=remote.find(x=>x&&String(x.id)===String(item.id));
+    if(!remoteItem){merged.set(String(item.id),item);return;}
+    const localTime=Date.parse(item.syncUpdatedAt||item.updatedAt||item.lastModified||item.modifiedAt||'');
+    const remoteTime=Date.parse(remoteItem.syncUpdatedAt||remoteItem.updatedAt||remoteItem.lastModified||remoteItem.modifiedAt||'');
+    if(Number.isFinite(localTime)&&(!Number.isFinite(remoteTime)||localTime>remoteTime))merged.set(String(item.id),item);
+  });
+  return [...merged.values()];
+}
+
+function mergeCloudSettings(){
+  const remote=cloudData.settings||null;
+  const local=db.settings||null;
+  if(!remote)return local||seed().settings;
+  if(!local)return remote;
+  const localTime=Date.parse(local.syncUpdatedAt||local.updatedAt||local.lastModified||'');
+  const remoteTime=Date.parse(remote.syncUpdatedAt||remote.updatedAt||remote.lastModified||'');
+  if(Number.isFinite(localTime)&&(!Number.isFinite(remoteTime)||localTime>remoteTime))return {...remote,...local};
+  return {...local,...remote};
+}
 
 try {
   if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
@@ -421,9 +715,10 @@ try {
 
   auth.onAuthStateChanged(async user => {
     window.cloudReady = false;
+    cloudInitialLoadInProgress = false;
     cloudUnsubs.forEach(fn => fn());
     cloudUnsubs = [];
-    cloudLoaded = {products:false,transactions:false,stockLogs:false,settings:false};
+    cloudLoaded = {products:false,transactions:false,stockLogs:false,customers:false,debts:false,incomes:false,expenses:false,deletionRegistry:false,settings:false};
 
     if (!user) {
       $('loginOverlay').style.display = 'flex';
@@ -437,7 +732,7 @@ try {
     $('connectionStatus').textContent = 'Menghubungkan cloud...';
 
     const root = cloudDb.collection('stores').doc('main');
-    const collections = ['products','transactions','stockLogs'];
+    const collections = ['products','transactions','stockLogs','customers','debts','incomes','expenses'];
     collections.forEach(name => {
       const unsub = root.collection(name).onSnapshot(snapshot => {
         cloudData[name] = snapshot.docs.map(d => d.data());
@@ -447,6 +742,16 @@ try {
       }, cloudError);
       cloudUnsubs.push(unsub);
     });
+    const deletionUnsub = root.collection('deletionRegistry').onSnapshot(snapshot=>{
+      cloudData.deletionRegistry=snapshot.docs.map(d=>d.data());
+      cloudLoaded.deletionRegistry=true;
+      finishCloudLoadIfReady();
+      if(window.cloudReady){
+        if(!window.cloudSaving)applyCloudData();
+        if(getPendingDeletionIds().length)flushPendingDeletions('deletionRegistry');
+      }
+    },cloudError);
+    cloudUnsubs.push(deletionUnsub);
     const settingsUnsub = root.collection('settings').doc('main').onSnapshot(snapshot => {
       cloudData.settings = snapshot.exists ? snapshot.data() : null;
       cloudLoaded.settings = true;
@@ -459,10 +764,15 @@ try {
       if (!window.cloudReady) return;
       window.applyingCloud = true;
       db = {
-        products: cloudData.products || [],
-        transactions: cloudData.transactions || [],
-        stockLogs: cloudData.stockLogs || [],
-        settings: cloudData.settings || seed().settings
+        ...db,
+        products: mergeCloudCollection(db.products,cloudData.products,'products'),
+        transactions: mergeCloudCollection(db.transactions,cloudData.transactions,'transactions'),
+        stockLogs: mergeCloudCollection(db.stockLogs,cloudData.stockLogs,'stockLogs'),
+        customers: mergeCloudCollection(db.customers,cloudData.customers,'customers'),
+        debts: mergeCloudCollection(db.debts,cloudData.debts,'debts'),
+        incomes: mergeCloudCollection(db.incomes,cloudData.incomes,'incomes'),
+        expenses: mergeCloudCollection(db.expenses,cloudData.expenses,'expenses'),
+        settings: mergeCloudSettings()
       };
       localStorage.setItem(KEY, JSON.stringify(db));
       renderAll();
@@ -472,24 +782,32 @@ try {
 
     window.finishCloudLoadIfReady = finishCloudLoadIfReady;
     async function finishCloudLoadIfReady(){
-      if (!Object.values(cloudLoaded).every(Boolean) || window.cloudReady || window.cloudSaving) return;
+      if (!Object.values(cloudLoaded).every(Boolean) || window.cloudReady || window.cloudSaving || cloudInitialLoadInProgress) return;
+      cloudInitialLoadInProgress=true;
       const cloudIsEmpty = !cloudData.products.length && !cloudData.transactions.length &&
-                           !cloudData.stockLogs.length && !cloudData.settings;
-      const localHasData = db.products.length || db.transactions.length || db.stockLogs.length;
+                           !cloudData.stockLogs.length && !cloudData.customers.length && !cloudData.debts.length &&
+                           !cloudData.incomes.length && !cloudData.expenses.length && !cloudData.settings;
+      const localHasData = db.products.length || db.transactions.length || db.stockLogs.length || db.customers.length || db.debts.length || db.incomes.length || db.expenses.length;
       if (cloudIsEmpty && localHasData) {
         try {
           await window.cloudSave(true);
         } catch(e) {
           cloudError(e);
+          cloudInitialLoadInProgress=false;
           return;
         }
       } else {
         window.applyingCloud = true;
         db = {
-          products: cloudData.products,
-          transactions: cloudData.transactions,
-          stockLogs: cloudData.stockLogs,
-          settings: cloudData.settings || seed().settings
+          ...db,
+          products: mergeCloudCollection(db.products,cloudData.products,'products'),
+          transactions: mergeCloudCollection(db.transactions,cloudData.transactions,'transactions'),
+          stockLogs: mergeCloudCollection(db.stockLogs,cloudData.stockLogs,'stockLogs'),
+          customers: mergeCloudCollection(db.customers,cloudData.customers,'customers'),
+          debts: mergeCloudCollection(db.debts,cloudData.debts,'debts'),
+          incomes: mergeCloudCollection(db.incomes,cloudData.incomes,'incomes'),
+          expenses: mergeCloudCollection(db.expenses,cloudData.expenses,'expenses'),
+          settings: mergeCloudSettings()
         };
         localStorage.setItem(KEY, JSON.stringify(db));
         renderAll();
@@ -498,6 +816,8 @@ try {
       }
       window.cloudReady = true;
       $('connectionStatus').textContent = 'Online • tersinkron';
+      cloudInitialLoadInProgress=false;
+      if(getPendingDeletionIds().length)await flushPendingDeletions('initial-load');
     }
   });
 
@@ -543,31 +863,165 @@ try {
     }
   }
 
+  function deletionMarkerId(collectionName,documentId){
+    const safeCollection=String(collectionName).replace(/[^A-Za-z0-9_-]/g,'_');
+    const safeDocument=encodeURIComponent(String(documentId)).replace(/%/g,'_');
+    return safeCollection+'__'+safeDocument;
+  }
+
+  function syncTimestamp(item){
+    if(!item)return NaN;
+    const raw=item.syncUpdatedAt||item.updatedAt||item.lastModified||item.modifiedAt;
+    if(raw&&typeof raw.toDate==='function')return raw.toDate().getTime();
+    if(raw&&typeof raw.toMillis==='function')return raw.toMillis();
+    return Date.parse(raw||'');
+  }
+
+  function deletionMarkersFromSnapshot(snapshot){
+    const markers=[];
+    snapshot.docs.forEach(doc=>{
+      const marker=doc.data()||{};
+      if(marker.collectionName&&marker.documentId!=null)markers.push({...marker,registryId:doc.id});
+    });
+    return markers;
+  }
+
+  async function writeDeletionMarkers(root,pending,user){
+    const registry=root.collection('deletionRegistry');
+    const snapshot=await registry.get();
+    const existingIds=new Set(snapshot.docs.map(doc=>doc.id));
+    const markerById=new Map();
+    pending.forEach(({collectionName,documentId})=>{
+      const markerId=deletionMarkerId(collectionName,documentId);
+      if(existingIds.has(markerId)||markerById.has(markerId))return;
+      markerById.set(markerId,{
+        markerId,
+        data:{
+          collectionName:String(collectionName),
+          documentId:String(documentId),
+          deletedAt:new Date().toISOString(),
+          operationId:markerId,
+          deletedBy:user&&user.uid||null
+        }
+      });
+    });
+    const operations=[...markerById.values()];
+    for(let i=0;i<operations.length;i+=20){
+      await Promise.all(operations.slice(i,i+20).map(op=>cloudDb.runTransaction(async transaction=>{
+        const ref=registry.doc(op.markerId);
+        const existing=await transaction.get(ref);
+        if(!existing.exists)transaction.set(ref,op.data);
+      })));
+    }
+    return registry.get();
+  }
+
+  async function deleteMarkedDocuments(root,markers){
+    const byCollection=new Map();
+    markers.forEach(marker=>{
+      if(!['products','transactions','stockLogs','customers','debts','incomes','expenses'].includes(marker.collectionName))return;
+      if(!byCollection.has(marker.collectionName))byCollection.set(marker.collectionName,new Set());
+      byCollection.get(marker.collectionName).add(String(marker.documentId));
+    });
+    for(const [collectionName,ids] of byCollection){
+      const col=root.collection(collectionName),operations=[...ids].map(documentId=>col.doc(documentId));
+      for(let i=0;i<operations.length;i+=400){
+        const batch=cloudDb.batch();
+        operations.slice(i,i+400).forEach(ref=>batch.delete(ref));
+        await batch.commit();
+      }
+    }
+  }
+
+  async function upsertIfCurrent(root,collectionName,item){
+    const collection=root.collection(collectionName);
+    const ref=collection.doc(String(item.id));
+    const registryRef=root.collection('deletionRegistry').doc(deletionMarkerId(collectionName,item.id));
+    return cloudDb.runTransaction(async transaction=>{
+      const markerSnapshot=await transaction.get(registryRef);
+      if(markerSnapshot.exists)return false;
+      const remoteSnapshot=await transaction.get(ref);
+      if(remoteSnapshot.exists){
+        const remote=remoteSnapshot.data()||{};
+        const localTime=syncTimestamp(item),remoteTime=syncTimestamp(remote);
+        if(!Number.isFinite(localTime)||Number.isFinite(remoteTime)&&remoteTime>=localTime)return false;
+      }
+      transaction.set(ref,item);
+      return true;
+    });
+  }
+
+  async function upsertSettingsIfCurrent(root,settings){
+    const ref=root.collection('settings').doc('main');
+    await cloudDb.runTransaction(async transaction=>{
+      const remoteSnapshot=await transaction.get(ref);
+      if(remoteSnapshot.exists){
+        const remote=remoteSnapshot.data()||{};
+        const localTime=syncTimestamp(settings),remoteTime=syncTimestamp(remote);
+        if(!Number.isFinite(localTime)||Number.isFinite(remoteTime)&&remoteTime>=localTime)return;
+      }
+      transaction.set(ref,settings);
+    });
+  }
+
+  async function flushPendingDeletions(source){
+    if(isFlushingDeletions)return deletionFlushPromise||Promise.resolve(false);
+    if(!cloudDb||!firebase.auth().currentUser||!window.cloudReady||!getPendingDeletionIds().length)return Promise.resolve(false);
+    isFlushingDeletions=true;
+    deletionFlushPromise=window.cloudSave().then(()=>true).catch(error=>{
+      console.error('Gagal mengirim antrean penghapusan'+(source?' ('+source+')':''),error);
+      return false;
+    }).finally(()=>{isFlushingDeletions=false;deletionFlushPromise=null;});
+    return deletionFlushPromise;
+  }
+
+  window.flushPendingDeletions=flushPendingDeletions;
+  window.addEventListener('online',()=>flushPendingDeletions('online'));
+
   window.cloudSave = async function(force=false){
-    if (!cloudDb || (!firebase.auth().currentUser && !force)) return;
-    const root = cloudDb.collection('stores').doc('main');
-    const data = JSON.parse(JSON.stringify(db));
+    if (!cloudDb || !firebase.auth().currentUser) return;
+    if(!window.cloudReady&&!(force&&Object.values(cloudLoaded).every(Boolean)))return;
     // Pulihkan antrean setelah kegagalan sebelumnya agar transaksi berikutnya tetap bisa disimpan.
     cloudSaveQueue = cloudSaveQueue.catch(()=>{}).then(async () => {
       window.cloudSaving = true;
       try {
-        // Firestore membatasi maksimal 500 operasi per batch; gunakan 400 agar aman.
-        for (const name of ['products','transactions','stockLogs']) {
-          const col = root.collection(name);
-          const old = await col.get();
-          const operations = [];
-          old.docs.forEach(doc => operations.push({type:'delete',ref:doc.ref}));
-          (data[name] || []).forEach(item => {
+        const root = cloudDb.collection('stores').doc('main');
+        for(const name of ['products','transactions','stockLogs','customers','debts','incomes','expenses']){
+          (db[name]||[]).forEach(item=>{if(item&&!item.id)item.id=id()});
+        }
+        localStorage.setItem(KEY,JSON.stringify(db));
+        const data = JSON.parse(JSON.stringify(db));
+        const pendingAtStart=getPendingDeletionIds();
+        const pendingByCollection=new Map();
+        pendingAtStart.forEach(({collectionName,documentId})=>{
+          if(!pendingByCollection.has(collectionName))pendingByCollection.set(collectionName,new Set());
+          pendingByCollection.get(collectionName).add(documentId);
+        });
+        const registryCol=root.collection('deletionRegistry');
+        const latestRegistrySnapshot=await writeDeletionMarkers(root,pendingAtStart,firebase.auth().currentUser);
+        const latestMarkers=deletionMarkersFromSnapshot(latestRegistrySnapshot);
+        cloudData.deletionRegistry=latestMarkers;
+
+        // All markers are durable before any target document deletion is attempted.
+        await deleteMarkedDocuments(root,latestMarkers);
+
+        // Transactionally recheck marker and remote version immediately before each upsert.
+        for (const name of ['products','transactions','stockLogs','customers','debts','incomes','expenses']) {
+          const items=data[name]||[];
+          for(let i=0;i<items.length;i+=20){
+            await Promise.all(items.slice(i,i+20).map(async item=>{
             if (!item.id) item.id = id();
-            operations.push({type:'set',ref:col.doc(String(item.id)),data:item});
-          });
-          for (let i=0;i<operations.length;i+=400) {
-            const batch = cloudDb.batch();
-            operations.slice(i,i+400).forEach(op => op.type==='delete' ? batch.delete(op.ref) : batch.set(op.ref,op.data));
-            await batch.commit();
+              if((pendingByCollection.get(name)||new Set()).has(String(item.id)))return;
+              await upsertIfCurrent(root,name,item);
+            }));
           }
         }
-        await root.collection('settings').doc('main').set(data.settings || seed().settings);
+        await upsertSettingsIfCurrent(root,data.settings||seed().settings);
+        pendingByCollection.forEach((completed,name)=>{
+          if(!db.tombstones||!Array.isArray(db.tombstones[name]))return;
+          db.tombstones[name]=db.tombstones[name].filter(idValue=>!completed.has(String(idValue)));
+          if(!db.tombstones[name].length)delete db.tombstones[name];
+        });
         localStorage.setItem(KEY, JSON.stringify(db));
         $('connectionStatus').textContent = 'Online • tersinkron';
       } finally {
