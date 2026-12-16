@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="id">
 <head>
 <meta charset="utf-8">
@@ -541,7 +541,7 @@ function saveProduct(){
   let ix=db.products.findIndex(x=>x.id===pid),old=ix>=0?db.products[ix]:null;
   let p={id:pid||id(),name,code:$('pCode').value.trim(),category:$('pCategory').value.trim()||'Umum',cost,price,prices,variants,stock:variants.length?variants.reduce((a,v)=>a+v.stock,0):Math.max(0,Number($('pStock').value)||0),min:variants.length?variants.reduce((a,v)=>a+v.min,0):Math.max(0,Number($('pMin').value)||0),legacyStock:old?.legacyStock||0,syncUpdatedAt:new Date().toISOString()};
   if(ix>=0){if(!variants.length)p.stock=old.stock;p.id=old.id;db.products[ix]=p;}
-  else {db.products.push(p);db.stockLogs.push({date:today(),time:new Date().toLocaleTimeString('id-ID'),product:p.name,qty:p.stock,note:'Stok awal'});}
+  else {db.products.push(p);db.stockLogs.push({id:id(),date:today(),time:new Date().toLocaleTimeString('id-ID'),product:p.name,qty:p.stock,note:'Stok awal',syncUpdatedAt:new Date().toISOString()});}
   closeProduct();saveDB();
 }
 function renderInventory(){let q=$('inventorySearch').value.toLowerCase(),cat=$('inventoryCat').value,ps=db.products.filter(p=>(p.name.toLowerCase().includes(q)||(p.code||'').toLowerCase().includes(q)||(p.variants||[]).some(v=>String(v.code||'').toLowerCase().includes(q)))&&(!cat||p.category===cat));$('inventoryTable').innerHTML=ps.length?`<table><thead><tr><th>Barang / Kode</th><th>Kategori</th><th>Modal</th><th>Harga jual</th><th>Varian / Kode / Stok</th><th>Stok total</th><th>Aksi</th></tr></thead><tbody>${ps.map(p=>{let total=(p.variants||[]).length?p.variants.reduce((a,v)=>a+(Number(v.stock)||0),0):p.stock;return `<tr><td><b>${esc(p.name)}</b><br><span class="muted">${esc(p.code)}</span></td><td>${esc(p.category)}</td><td>${rupiah(p.cost)}</td><td>${rupiah(p.price)}${(p.prices||[]).map(x=>'<br>'+esc(x.label)+': '+rupiah(x.price)).join('')}</td><td>${(p.variants||[]).map(v=>`<div><b>${esc(v.name)}</b><br><span class="muted">${esc(v.code)} • ${rupiah(v.price)} • Stok ${v.stock}</span></div>`).join('')||'-'}</td><td class="${total<=(p.min||0)?'low':''}">${total}</td><td><div class="actions"><button class="small secondary" onclick="editProduct('${p.id}')">Edit</button><button class="small danger" onclick="deleteProduct('${p.id}')">Hapus</button></div></td></tr>`}).join('')}</tbody></table>`:'<div class="empty">Belum ada barang</div>'}
@@ -570,7 +570,7 @@ function addStock(){
   const before=Math.max(0,Number(target.stock)||0);let after=direction==='in'?before+qty:direction==='out'?before-qty:qty;
   if(after<0)return alert('Stok tidak mencukupi untuk pengurangan tersebut.');
   const delta=after-before;if(delta===0)return alert('Tidak ada perubahan stok.');
-  target.stock=after;if(vid)p.stock=(p.variants||[]).reduce((a,x)=>a+(Number(x.stock)||0),0);
+  target.stock=after;if(vid)p.stock=(p.variants||[]).reduce((a,x)=>a+(Number(x.stock)||0),0);p.syncUpdatedAt=new Date().toISOString();
   const action=direction==='in'?'Stok masuk':direction==='out'?'Stok keluar':'Koreksi stok';
   db.stockLogs.push({id:id(),date:today(),time:new Date().toLocaleTimeString('id-ID'),product:label,qty:delta,before,balance:after,action,note:$('stockNote').value.trim()||action,syncUpdatedAt:new Date().toISOString()});
   $('stockQty').value='';$('stockNote').value='';saveDB();
@@ -937,7 +937,7 @@ try {
       finishCloudLoadIfReady();
       if(window.cloudReady){
         if(!window.cloudSaving)applyCloudData();
-        if(getPendingDeletionIds().length)flushPendingDeletions('deletionRegistry');
+        if(getPendingDeletionIds().length&&!window.cloudSaving&&!isFlushingDeletions)flushPendingDeletions('deletionRegistry');
       }
     },handleListenerError);
     cloudUnsubs.push(deletionUnsub);
