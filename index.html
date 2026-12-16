@@ -45,18 +45,18 @@ footer{padding:18px;text-align:center;color:var(--muted);font-size:11px}
 </style>
 </head>
 <body>
-<header><div><div class="brand">ðŸ›’ KASIR SEMBAKO</div><div class="subbrand">Point of Sale â€¢ Toko Kelontong â€¢ v1.3.3</div></div><div style="display:flex;align-items:center;gap:8px"><div class="status" id="connectionStatus">Menghubungkan...</div><button id="cloudLogoutBtn" class="secondary small" style="display:none" onclick="cloudLogout()">Keluar</button></div></header>
+<header><div><div class="brand">🛒 KASIR SEMBAKO</div><div class="subbrand">Point of Sale • Toko Kelontong • v1.3.3</div></div><div style="display:flex;align-items:center;gap:8px"><div class="status" id="connectionStatus">Menghubungkan...</div><button id="cloudLogoutBtn" class="secondary small" style="display:none" onclick="cloudLogout()">Keluar</button></div></header>
 <div class="layout">
 <aside class="no-print"><nav id="nav">
-<button class="active" data-page="dashboard">â–¦ Dashboard</button>
-<button data-page="kasir">â–£ Kasir</button>
-<button data-page="barang">â–¤ Data Barang</button>
-<button data-page="stok">â†• Stok Barang</button>
-<button data-page="transaksi">â–§ Riwayat Transaksi</button>
-<button data-page="pelanggan">â™™ Pelanggan & Piutang</button>
-<button data-page="laporan">â–¥ Laporan</button>
-<button data-page="keuangan">â‚¹ Keuangan</button>
-<button data-page="pengaturan">âš™ Pengaturan</button>
+<button class="active" data-page="dashboard">▦ Dashboard</button>
+<button data-page="kasir">▣ Kasir</button>
+<button data-page="barang">▤ Data Barang</button>
+<button data-page="stok">↕ Stok Barang</button>
+<button data-page="transaksi">▧ Riwayat Transaksi</button>
+<button data-page="pelanggan">♙ Pelanggan & Piutang</button>
+<button data-page="laporan">▥ Laporan</button>
+<button data-page="keuangan">₹ Keuangan</button>
+<button data-page="pengaturan">⚙ Pengaturan</button>
 </nav></aside>
 <main>
 <section id="dashboard" class="page active">
@@ -95,7 +95,7 @@ footer{padding:18px;text-align:center;color:var(--muted);font-size:11px}
 <div class="panel"><h2>Penyesuaian stok</h2>
 <div class="stock-adjust-grid">
 <div class="field"><label>Barang / varian</label><select id="stockProduct"></select></div>
-<div class="field"><label>Jenis penyesuaian</label><select id="stockDirection"><option value="in">Tambah stok (+)</option><option value="out">Kurangi stok (âˆ’)</option><option value="set">Atur jumlah akhir (=)</option></select></div>
+<div class="field"><label>Jenis penyesuaian</label><select id="stockDirection"><option value="in">Tambah stok (+)</option><option value="out">Kurangi stok (−)</option><option value="set">Atur jumlah akhir (=)</option></select></div>
 <div class="field"><label>Jumlah</label><input id="stockQty" type="number" min="0" step="1" placeholder="Jumlah"></div>
 <div class="field"><label>Alasan / catatan</label><input id="stockNote" placeholder="Pembelian, rusak, koreksi stok..."></div>
 <button onclick="addStock()">Simpan Penyesuaian</button>
@@ -143,7 +143,7 @@ footer{padding:18px;text-align:center;color:var(--muted);font-size:11px}
 <div class="notice">Penting: gunakan akun kasir yang sama di semua perangkat. Hindari menyelesaikan transaksi secara bersamaan di beberapa perangkat agar perubahan stok tidak saling menimpa. Tetap lakukan backup berkala.</div>
 </section>
 <section id="receiptPrint" style="display:none"></section>
-<footer>Kasir Sembako POS â€¢ v1.3.3 â€¢ Simpan backup data secara berkala.</footer>
+<footer>Kasir Sembako POS • v1.3.3 • Simpan backup data secara berkala.</footer>
 </main></div>
 
 <div class="modal" id="productModal"><div class="modalbox"><div class="modalhead"><h2 id="productModalTitle">Tambah Barang</h2><button class="ghost small" onclick="closeProduct()">Tutup</button></div>
@@ -221,14 +221,14 @@ function updateFilters(){let cats=[...new Set(db.products.map(p=>p.category).fil
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function renderDashboard(){let tx=db.transactions.filter(t=>t.date===today());$('mOmzet').textContent=rupiah(tx.reduce((a,t)=>a+t.total,0));$('mTrx').textContent=tx.length;$('mBarang').textContent=db.products.length;let low=db.products.filter(p=>p.stock<=p.min);$('mLow').textContent=low.length;$('recent').innerHTML=tx.slice(-5).reverse().map(t=>`<div class="cart-row"><div><b>${esc(t.number)}</b><div class="muted">${t.time}</div></div><b>${rupiah(t.total)}</b></div>`).join('')||'<div class="empty">Belum ada transaksi hari ini</div>';$('lowList').innerHTML=low.slice(0,6).map(p=>`<div class="cart-row"><span>${esc(p.name)}</span><span class="low">${p.stock} tersisa</span></div>`).join('')||'<div class="empty">Stok aman</div>'}
 function productAvailableStock(p){return (p.variants||[]).length?p.variants.reduce((a,v)=>a+(Number(v.stock)||0),0):Number(p.stock)||0;}
-function renderProducts(){let q=$('productSearch').value.toLowerCase(),cat=$('categoryFilter').value;let ps=db.products.filter(p=>(p.name.toLowerCase().includes(q)||(p.code||'').toLowerCase().includes(q))&&(!cat||p.category===cat));$('productGrid').innerHTML=ps.map(p=>`<button class="product" onclick="addCart('${p.id}')" ${productAvailableStock(p)<=0?'disabled':''}><span><strong>${esc(p.name)}</strong><div class="stock">${esc(p.category||'Tanpa kategori')} â€¢ Stok ${productAvailableStock(p)}${p.variants?.length?' â€¢ '+p.variants.length+' varian':''}</div></span><span class="price">${rupiah(p.price)}</span></button>`).join('')||'<div class="empty">Barang belum tersedia. Tambahkan di menu Data Barang.</div>'}
+function renderProducts(){let q=$('productSearch').value.toLowerCase(),cat=$('categoryFilter').value;let ps=db.products.filter(p=>(p.name.toLowerCase().includes(q)||(p.code||'').toLowerCase().includes(q))&&(!cat||p.category===cat));$('productGrid').innerHTML=ps.map(p=>`<button class="product" onclick="addCart('${p.id}')" ${productAvailableStock(p)<=0?'disabled':''}><span><strong>${esc(p.name)}</strong><div class="stock">${esc(p.category||'Tanpa kategori')} • Stok ${productAvailableStock(p)}${p.variants?.length?' • '+p.variants.length+' varian':''}</div></span><span class="price">${rupiah(p.price)}</span></button>`).join('')||'<div class="empty">Barang belum tersedia. Tambahkan di menu Data Barang.</div>'}
 function addCart(pid,forcedVariantId=null){
   let p=db.products.find(x=>x.id===pid);if(!p)return;
   let selectedVariant=null;
   if(p.variants?.length){
     if(forcedVariantId) selectedVariant=p.variants.find(v=>v.id===forcedVariantId)||null;
     else {
-      const choice=prompt('Pilih varian:\n'+p.variants.map((v,i)=>(i+1)+'. '+v.name+' â€” '+rupiah(v.price)+' (stok '+v.stock+')').join('\n')+'\nMasukkan nomor varian');
+      const choice=prompt('Pilih varian:\n'+p.variants.map((v,i)=>(i+1)+'. '+v.name+' — '+rupiah(v.price)+' (stok '+v.stock+')').join('\n')+'\nMasukkan nomor varian');
       const n=Number(choice);if(!Number.isInteger(n)||n<1||n>p.variants.length)return;
       selectedVariant=p.variants[n-1];
     }
@@ -319,7 +319,7 @@ document.addEventListener('keydown',event=>{
   barcodeScanBuffer+=event.key;
   barcodeScanLastKeyAt=now;
 },true);
-function renderCart(){let el=$('cartItems');$('cartCount').textContent=cart.reduce((a,c)=>a+c.qty,0)+' barang';if(!cart.length){el.className='empty';el.textContent='Belum ada barang dipilih'}else{el.className='';el.innerHTML=cart.map(c=>`<div class="cart-row"><div style="min-width:0"><b>${esc(c.name)}${c.variant?' - '+esc(c.variant):''}</b><div class="muted">${esc(c.priceLabel||'')} â€¢ ${rupiah(c.price)} Ã— ${c.qty}</div></div><div class="qty"><button class="small" onclick="changeQty('${c.key||c.id}',-1)">âˆ’</button><b>${c.qty}</b><button class="small" onclick="changeQty('${c.key||c.id}',1)">+</button><button class="danger small" onclick="removeCart('${c.key||c.id}')">Ã—</button></div></div>`).join('')}
+function renderCart(){let el=$('cartItems');$('cartCount').textContent=cart.reduce((a,c)=>a+c.qty,0)+' barang';if(!cart.length){el.className='empty';el.textContent='Belum ada barang dipilih'}else{el.className='';el.innerHTML=cart.map(c=>`<div class="cart-row"><div style="min-width:0"><b>${esc(c.name)}${c.variant?' - '+esc(c.variant):''}</b><div class="muted">${esc(c.priceLabel||'')} • ${rupiah(c.price)} × ${c.qty}</div></div><div class="qty"><button class="small" onclick="changeQty('${c.key||c.id}',-1)">−</button><b>${c.qty}</b><button class="small" onclick="changeQty('${c.key||c.id}',1)">+</button><button class="danger small" onclick="removeCart('${c.key||c.id}')">×</button></div></div>`).join('')}
 let sub=cart.reduce((a,c)=>a+c.price*c.qty,0),disc=Math.max(0,Number($('discount').value)||0),total=Math.max(0,sub-disc),paid=Number($('paid').value)||0,qris=Number($('qrisPaid')?.value)||0,method=$('paymentMethod')?.value||'tunai',received=method==='qris'?qris:method==='gabungan'?paid+qris:paid;$('subtotal').textContent=rupiah(sub);$('grandTotal').textContent=rupiah(total);$('change').textContent=rupiah(Math.max(0,received-total));$('checkoutBtn').disabled=!cart.length||received<total}
 function changeQty(key,d){let c=cart.find(x=>(x.key||x.id)===key),p=db.products.find(x=>x.id===c?.id);if(!c||!p)return;if(d>0){if(c.variantId){let v=p.variants.find(x=>x.id===c.variantId),used=cart.filter(x=>x.id===c.id&&x.variantId===c.variantId).reduce((a,x)=>a+x.qty,0);if(!v||used>=v.stock)return alert('Stok varian tidak mencukupi');}else{let used=cart.filter(x=>x.id===c.id&&!x.variantId).reduce((a,x)=>a+x.qty,0);if(used>=p.stock)return alert('Stok tidak mencukupi');}}c.qty+=d;if(c.qty<=0)removeCart(key);else renderCart()}
 function removeCart(key){cart=cart.filter(c=>(c.key||c.id)!==key);renderCart()}
@@ -456,7 +456,7 @@ function saveProduct(){
   else {db.products.push(p);db.stockLogs.push({date:today(),time:new Date().toLocaleTimeString('id-ID'),product:p.name,qty:p.stock,note:'Stok awal'});}
   closeProduct();saveDB();
 }
-function renderInventory(){let q=$('inventorySearch').value.toLowerCase(),cat=$('inventoryCat').value,ps=db.products.filter(p=>(p.name.toLowerCase().includes(q)||(p.code||'').toLowerCase().includes(q)||(p.variants||[]).some(v=>String(v.code||'').toLowerCase().includes(q)))&&(!cat||p.category===cat));$('inventoryTable').innerHTML=ps.length?`<table><thead><tr><th>Barang / Kode</th><th>Kategori</th><th>Modal</th><th>Harga jual</th><th>Varian / Kode / Stok</th><th>Stok total</th><th>Aksi</th></tr></thead><tbody>${ps.map(p=>{let total=(p.variants||[]).length?p.variants.reduce((a,v)=>a+(Number(v.stock)||0),0):p.stock;return `<tr><td><b>${esc(p.name)}</b><br><span class="muted">${esc(p.code)}</span></td><td>${esc(p.category)}</td><td>${rupiah(p.cost)}</td><td>${rupiah(p.price)}${(p.prices||[]).map(x=>'<br>'+esc(x.label)+': '+rupiah(x.price)).join('')}</td><td>${(p.variants||[]).map(v=>`<div><b>${esc(v.name)}</b><br><span class="muted">${esc(v.code)} â€¢ ${rupiah(v.price)} â€¢ Stok ${v.stock}</span></div>`).join('')||'-'}</td><td class="${total<=(p.min||0)?'low':''}">${total}</td><td><div class="actions"><button class="small secondary" onclick="editProduct('${p.id}')">Edit</button><button class="small danger" onclick="deleteProduct('${p.id}')">Hapus</button></div></td></tr>`}).join('')}</tbody></table>`:'<div class="empty">Belum ada barang</div>'}
+function renderInventory(){let q=$('inventorySearch').value.toLowerCase(),cat=$('inventoryCat').value,ps=db.products.filter(p=>(p.name.toLowerCase().includes(q)||(p.code||'').toLowerCase().includes(q)||(p.variants||[]).some(v=>String(v.code||'').toLowerCase().includes(q)))&&(!cat||p.category===cat));$('inventoryTable').innerHTML=ps.length?`<table><thead><tr><th>Barang / Kode</th><th>Kategori</th><th>Modal</th><th>Harga jual</th><th>Varian / Kode / Stok</th><th>Stok total</th><th>Aksi</th></tr></thead><tbody>${ps.map(p=>{let total=(p.variants||[]).length?p.variants.reduce((a,v)=>a+(Number(v.stock)||0),0):p.stock;return `<tr><td><b>${esc(p.name)}</b><br><span class="muted">${esc(p.code)}</span></td><td>${esc(p.category)}</td><td>${rupiah(p.cost)}</td><td>${rupiah(p.price)}${(p.prices||[]).map(x=>'<br>'+esc(x.label)+': '+rupiah(x.price)).join('')}</td><td>${(p.variants||[]).map(v=>`<div><b>${esc(v.name)}</b><br><span class="muted">${esc(v.code)} • ${rupiah(v.price)} • Stok ${v.stock}</span></div>`).join('')||'-'}</td><td class="${total<=(p.min||0)?'low':''}">${total}</td><td><div class="actions"><button class="small secondary" onclick="editProduct('${p.id}')">Edit</button><button class="small danger" onclick="deleteProduct('${p.id}')">Hapus</button></div></td></tr>`}).join('')}</tbody></table>`:'<div class="empty">Belum ada barang</div>'}
 function editProduct(pid){openProduct(db.products.find(p=>p.id===pid))}
 function deleteProduct(pid){if(!confirm('Hapus barang ini? Riwayat transaksi lama tetap tersimpan.'))return;markDeleted('products',pid);db.products=db.products.filter(p=>p.id!==pid);saveDB()}
 function renderStock(){
@@ -481,7 +481,7 @@ function addStock(){
 
 function populateCheckoutCustomers(){
   const el=$('checkoutCustomer');if(!el)return;const old=el.value;
-  el.innerHTML='<option value="">Pilih pelanggan...</option>'+db.customers.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}${c.phone?' â€¢ '+esc(c.phone):''}</option>`).join('');
+  el.innerHTML='<option value="">Pilih pelanggan...</option>'+db.customers.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}${c.phone?' • '+esc(c.phone):''}</option>`).join('');
   if(db.customers.some(c=>c.id===old))el.value=old;
 }
 function addCustomer(){
@@ -835,7 +835,7 @@ try {
         window.applyingCloud = false;
       }
       window.cloudReady = true;
-      $('connectionStatus').textContent = 'Online â€¢ tersinkron';
+      $('connectionStatus').textContent = 'Online • tersinkron';
       cloudInitialLoadInProgress=false;
       if(getPendingDeletionIds().length)await flushPendingDeletions('initial-load');
     }
@@ -1043,7 +1043,7 @@ try {
           if(!db.tombstones[name].length)delete db.tombstones[name];
         });
         localStorage.setItem(KEY, JSON.stringify(db));
-        $('connectionStatus').textContent = 'Online â€¢ tersinkron';
+        $('connectionStatus').textContent = 'Online • tersinkron';
       } finally {
         window.cloudSaving = false;
       }
