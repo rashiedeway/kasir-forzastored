@@ -839,7 +839,9 @@ let cloudDb = null;
 let cloudUnsubs = [];
 let activeCloudUid = null;
 let cloudListenerGeneration = 0;
-let cloudSaveQueue = Promise.resolve();
+let cloudSaveInFlight = null;
+let cloudSaveRequested = false;
+let cloudSaveForceRequested = false;
 let deletionFlushPromise = null;
 let isFlushingDeletions = false;
 let cloudInitialLoadInProgress = false;
@@ -1123,7 +1125,7 @@ try {
 
   function isRetryableFirestoreError(error){
     if(isDailyQuotaError(error))return false;
-    return !!(error&&['aborted','deadline-exceeded','resource-exhausted','unavailable'].includes(error.code));
+    return !!(error&&['aborted','deadline-exceeded','unavailable'].includes(error.code));
   }
 
   async function retryFirestoreOperation(operation){
@@ -1234,65 +1236,87 @@ try {
     else if(window.finishCloudLoadIfReady)window.finishCloudLoadIfReady();
   });
 
-  window.cloudSave = async function(force=false){
+  async function performCloudSave(force=false){
     if (!cloudDb || !firebase.auth().currentUser) return;
     if(!window.cloudReady&&!(force&&Object.values(cloudLoaded).every(Boolean)))return;
-    // Pulihkan antrean setelah kegagalan sebelumnya agar transaksi berikutnya tetap bisa disimpan.
-    cloudSaveQueue = cloudSaveQueue.catch(()=>{}).then(async () => {
-      window.cloudSaving = true;
-      try {
-        const root = cloudDb.collection('stores').doc('main');
-        for(const name of ['products','transactions','stockLogs','customers','debts','incomes','expenses','cashSessions']){
-          (db[name]||[]).forEach(item=>{if(item&&!item.id)item.id=id()});
-        }
-        persistLocalDB();
-        const data = JSON.parse(JSON.stringify(db));
-        const pendingAtStart=getPendingDeletionIds();
-        const pendingByCollection=new Map();
-        pendingAtStart.forEach(({collectionName,documentId})=>{
-          if(!pendingByCollection.has(collectionName))pendingByCollection.set(collectionName,new Set());
-          pendingByCollection.get(collectionName).add(documentId);
-        });
-        if(pendingAtStart.length){
-          await writeDeletionMarkers(root,pendingAtStart,firebase.auth().currentUser);
-          await deleteMarkedDocuments(root,pendingAtStart);
-        }
 
-        // Transactionally recheck marker and remote version immediately before each upsert.
-        for (const name of ['products','transactions','stockLogs','customers','debts','incomes','expenses','cashSessions']) {
-          const items=data[name]||[];
-          const remoteItems=new Map((cloudData[name]||[]).filter(item=>item&&item.id).map(item=>[String(item.id),item]));
-          for(let i=0;i<items.length;i+=5){
-            await Promise.all(items.slice(i,i+5).map(async item=>{
-              if (!item.id) item.id = id();
-              if((pendingByCollection.get(name)||new Set()).has(String(item.id)))return;
-              const remoteItem=remoteItems.get(String(item.id));
-              if(remoteItem){
-                const localTime=syncTimestamp(item),remoteTime=syncTimestamp(remoteItem);
-                if(!Number.isFinite(localTime)||Number.isFinite(remoteTime)&&remoteTime>=localTime)return;
-              }
-              await upsertIfCurrent(root,name,item);
-            }));
-          }
-        }
-        await upsertSettingsIfCurrent(root,{...(data.settings||seed().settings),cashSessions:data.cashSessions||[]});
-        pendingByCollection.forEach((completed,name)=>{
-          if(!db.tombstones||!Array.isArray(db.tombstones[name]))return;
-          db.tombstones[name]=db.tombstones[name].filter(idValue=>!completed.has(String(idValue)));
-          if(!db.tombstones[name].length)delete db.tombstones[name];
-        });
-        persistLocalDB();
-        setCloudStatus('Online • tersinkron');
-      } catch(error) {
-        setCloudStatus(error&&error.code==='local-save-failed'
-          ?'Gagal simpan di perangkat'
-          :isDailyQuotaError(error)?'Kuota Firestore terlampaui':'Cloud bermasalah • coba lagi',true,error);
-        throw error;
-      } finally {
-        window.cloudSaving = false;
+    window.cloudSaving = true;
+    try {
+      const root = cloudDb.collection('stores').doc('main');
+      for(const name of ['products','transactions','stockLogs','customers','debts','incomes','expenses','cashSessions']){
+        (db[name]||[]).forEach(item=>{if(item&&!item.id)item.id=id()});
       }
-    });
-    return cloudSaveQueue;
+      persistLocalDB();
+      const data = JSON.parse(JSON.stringify(db));
+      const pendingAtStart=getPendingDeletionIds();
+      const pendingByCollection=new Map();
+      pendingAtStart.forEach(({collectionName,documentId})=>{
+        if(!pendingByCollection.has(collectionName))pendingByCollection.set(collectionName,new Set());
+        pendingByCollection.get(collectionName).add(documentId);
+      });
+      if(pendingAtStart.length){
+        await writeDeletionMarkers(root,pendingAtStart,firebase.auth().currentUser);
+        await deleteMarkedDocuments(root,pendingAtStart);
+      }
+
+      for (const name of ['products','transactions','stockLogs','customers','debts','incomes','expenses','cashSessions']) {
+        const items=data[name]||[];
+        const remoteItems=new Map((cloudData[name]||[]).filter(item=>item&&item.id).map(item=>[String(item.id),item]));
+        for(let i=0;i<items.length;i+=5){
+          await Promise.all(items.slice(i,i+5).map(async item=>{
+            if (!item.id) item.id = id();
+            if((pendingByCollection.get(name)||new Set()).has(String(item.id)))return;
+            const remoteItem=remoteItems.get(String(item.id));
+            if(remoteItem){
+              const localTime=syncTimestamp(item),remoteTime=syncTimestamp(remoteItem);
+              if(!Number.isFinite(localTime)||Number.isFinite(remoteTime)&&remoteTime>=localTime)return;
+            }
+            await upsertIfCurrent(root,name,item);
+          }));
+        }
+      }
+
+      await upsertSettingsIfCurrent(root,{...(data.settings||seed().settings),cashSessions:data.cashSessions||[]});
+      pendingByCollection.forEach((completed,name)=>{
+        if(!db.tombstones||!Array.isArray(db.tombstones[name]))return;
+        db.tombstones[name]=db.tombstones[name].filter(idValue=>!completed.has(String(idValue)));
+        if(!db.tombstones[name].length)delete db.tombstones[name];
+      });
+      persistLocalDB();
+      setCloudStatus('Online • tersinkron');
+    } catch(error) {
+      setCloudStatus(error&&error.code==='local-save-failed'
+        ?'Gagal simpan di perangkat'
+        :isDailyQuotaError(error)?'Kuota Firestore terlampaui':'Cloud bermasalah • coba lagi',true,error);
+      throw error;
+    } finally {
+      window.cloudSaving = false;
+    }
+  }
+
+  window.cloudSave = function(force=false){
+    if (!cloudDb || !firebase.auth().currentUser) return Promise.resolve();
+    if(!window.cloudReady&&!(force&&Object.values(cloudLoaded).every(Boolean)))return Promise.resolve();
+
+    cloudSaveRequested=true;
+    if(force)cloudSaveForceRequested=true;
+
+    if(cloudSaveInFlight)return cloudSaveInFlight;
+
+    cloudSaveInFlight=(async()=>{
+      try{
+        while(cloudSaveRequested){
+          cloudSaveRequested=false;
+          const runForce=cloudSaveForceRequested;
+          cloudSaveForceRequested=false;
+          await performCloudSave(runForce);
+        }
+      }finally{
+        cloudSaveInFlight=null;
+      }
+    })();
+
+    return cloudSaveInFlight;
   };
 } catch (e) {
   console.error('Firebase gagal diinisialisasi:',e);
