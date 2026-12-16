@@ -10,7 +10,7 @@
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
 button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:10px;padding:10px 13px;background:var(--green);color:#fff;font-weight:650}button:hover{filter:brightness(.96)}button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:#e8f1ea;color:#14532d}.danger{background:#fee2e2;color:#991b1b}.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}.small{padding:6px 9px;font-size:12px}
 header{background:var(--green);color:#fff;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:5}
-.brand{font-size:18px;font-weight:800;letter-spacing:.2px}.subbrand{font-size:11px;opacity:.8}.status{font-size:12px;background:#ffffff20;padding:6px 10px;border-radius:99px}
+.brand{font-size:18px;font-weight:800;letter-spacing:.2px}.subbrand{font-size:11px;opacity:.8}.status{font-size:12px;background:#ffffff20;padding:6px 10px;border-radius:99px}#cloudSyncNotice{overflow-wrap:anywhere}
 .layout{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:calc(100vh - 58px)}
 aside{background:#fff;border-right:1px solid var(--line);padding:16px 12px}
 nav{display:grid;gap:5px}nav button{background:transparent;color:#344238;text-align:left;font-weight:600}nav button.active{background:var(--pale);color:var(--green)}
@@ -45,7 +45,7 @@ footer{padding:18px;text-align:center;color:var(--muted);font-size:11px}
 </style>
 </head>
 <body>
-<header><div><div class="brand">🛒 KASIR SEMBAKO</div><div class="subbrand">Point of Sale • Toko Kelontong • v1.3.3</div></div><div style="display:flex;align-items:center;gap:8px"><div class="status" id="connectionStatus">Menghubungkan...</div><button id="cloudLogoutBtn" class="secondary small" style="display:none" onclick="cloudLogout()">Keluar</button></div></header>
+<header><div><div class="brand">🛒 KASIR SEMBAKO</div><div class="subbrand">Point of Sale • Toko Kelontong • v1.3.3</div></div><div style="display:flex;align-items:center;gap:8px"><div><div class="status" id="connectionStatus">Menghubungkan...</div><div id="cloudSyncNotice" role="status" aria-live="polite" style="display:none;max-width:360px;margin-top:5px;font-size:11px;color:#fee2e2"></div></div><button id="cloudLogoutBtn" class="secondary small" style="display:none" onclick="cloudLogout()">Keluar</button></div></header>
 <div class="layout">
 <aside class="no-print"><nav id="nav">
 <button class="active" data-page="dashboard">▦ Dashboard</button>
@@ -210,7 +210,10 @@ function saveDB(){
   renderAll();
   if(window.cloudReady && !window.applyingCloud){
     const syncTask = window.cloudSave();
-    syncTask.catch(err=>console.error('Gagal menyimpan ke cloud:',err));
+    syncTask.catch(err=>{
+      console.error('Gagal menyimpan ke cloud:',err);
+      if(typeof window.cloudError==='function')window.cloudError(err);
+    });
     return syncTask;
   }
   return Promise.resolve();
@@ -813,7 +816,7 @@ try {
         try {
           await window.cloudSave(true);
         } catch(e) {
-          cloudError(e);
+          window.cloudError(e);
           cloudInitialLoadInProgress=false;
           return;
         }
@@ -836,7 +839,8 @@ try {
         window.applyingCloud = false;
       }
       window.cloudReady = true;
-      $('connectionStatus').textContent = 'Online • tersinkron';
+      // Load/listener siap bukan bukti bahwa setiap perubahan lokal sudah terkirim.
+      $('connectionStatus').textContent = 'Online • siap';
       cloudInitialLoadInProgress=false;
       if(getPendingDeletionIds().length)await flushPendingDeletions('initial-load');
     }
@@ -878,11 +882,19 @@ try {
 
   function cloudError(error){
     console.error('Firebase:',error);
-    $('connectionStatus').textContent = 'Cloud bermasalah';
+    const code=String(error&&error.code||error&&error.name||'unknown');
+    const message=String(error&&error.message||'Penyebab belum dapat dibaca.').replace(/https?:\/\/\S+/g,'[tautan]').slice(0,220);
+    $('connectionStatus').textContent = 'Belum tersinkron';
+    const notice=$('cloudSyncNotice');
+    if(notice){
+      notice.textContent='Sinkronisasi gagal ('+code+'): '+message;
+      notice.style.display='block';
+    }
     if (error && (error.code === 'permission-denied' || error.code === 'firestore/permission-denied')) {
       $('cloudLoginError').textContent = 'Akses database ditolak. Periksa Firestore Rules.';
     }
   }
+  window.cloudError=cloudError;
 
   function deletionMarkerId(collectionName,documentId){
     const safeCollection=String(collectionName).replace(/[^A-Za-z0-9_-]/g,'_');
@@ -1045,6 +1057,8 @@ try {
         });
         localStorage.setItem(KEY, JSON.stringify(db));
         $('connectionStatus').textContent = 'Online • tersinkron';
+        const notice=$('cloudSyncNotice');
+        if(notice){notice.textContent='';notice.style.display='none';}
       } finally {
         window.cloudSaving = false;
       }
