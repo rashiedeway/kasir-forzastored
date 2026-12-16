@@ -65,7 +65,7 @@ footer{padding:18px;text-align:center;color:var(--muted);font-size:11px}
 </style>
 </head>
 <body>
-<header><div><div class="brand">🛒 KASIR SEMBAKO</div><div class="subbrand">Point of Sale • Toko Kelontong • v1.3.4</div></div><div style="display:flex;align-items:center;gap:8px"><div class="status" id="connectionStatus">Menghubungkan...</div><button id="cloudRetryBtn" class="secondary small cloud-retry" onclick="retryCloudSync()">Coba sinkron lagi</button><button id="cloudLogoutBtn" class="secondary small" style="display:none" onclick="cloudLogout()">Keluar</button></div></header>
+<header><div><div class="brand">🛒 KASIR SEMBAKO</div><div class="subbrand">Point of Sale • Toko Kelontong • v1.3.1</div></div><div style="display:flex;align-items:center;gap:8px"><div class="status" id="connectionStatus">Menghubungkan...</div><button id="cloudRetryBtn" class="secondary small cloud-retry" onclick="retryCloudSync()">Coba sinkron lagi</button><button id="cloudLogoutBtn" class="secondary small" style="display:none" onclick="cloudLogout()">Keluar</button></div></header>
 <div class="layout">
 <aside class="no-print"><nav id="nav">
 <button class="active" data-page="dashboard">▦ Dashboard</button>
@@ -177,7 +177,7 @@ footer{padding:18px;text-align:center;color:var(--muted);font-size:11px}
 </section>
 <div class="modal" id="checkoutResultModal" role="dialog" aria-modal="true" aria-labelledby="checkoutResultTitle"><div class="modalbox"><div class="modalhead"><h2 id="checkoutResultTitle">Transaksi berhasil</h2><button class="ghost small" onclick="closeCheckoutResult()">Tutup</button></div><p id="checkoutResultMessage" class="muted"></p><h3 style="font-size:14px;margin:14px 0 8px">Struk transaksi</h3><div id="checkoutReceiptPreview" class="checkout-receipt-preview"></div><div class="checkout-result-actions"><button class="secondary" onclick="closeCheckoutResult()">Selesai</button><button onclick="printCheckoutReceipt()">Cetak Struk</button></div></div></div>
 <section id="receiptPrint" style="display:none"></section>
-<footer>Kasir Sembako POS • v1.3.4 • Simpan backup data secara berkala.</footer>
+<footer>Kasir Sembako POS • v1.3.1 • Simpan backup data secara berkala.</footer>
 </main></div>
 
 <div class="modal" id="productModal"><div class="modalbox"><div class="modalhead"><h2 id="productModalTitle">Tambah Barang</h2><button class="ghost small" onclick="closeProduct()">Tutup</button></div>
@@ -220,6 +220,7 @@ const today=()=>new Date().toISOString().slice(0,10);
 const rupiah=n=>'Rp'+Number(n||0).toLocaleString('id-ID');
 const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 let db=loadDB(),cart=[],checkoutBusy=false;
+let lastVerifiedLocalSnapshot=null;
 db.customers=Array.isArray(db.customers)?db.customers:[];db.debts=Array.isArray(db.debts)?db.debts:[];
 db.incomes=Array.isArray(db.incomes)?db.incomes:[];db.expenses=Array.isArray(db.expenses)?db.expenses:[];
 db.cashSessions=Array.isArray(db.cashSessions)?db.cashSessions:[];
@@ -230,8 +231,30 @@ db.products=(db.products||[]).map(p=>{
   const variants=Array.isArray(p.variants)?p.variants.map((v,i)=>typeof v==='string'?{id:'v_'+id(),name:v,code:(p.code||'VAR')+'-'+String(i+1).padStart(2,'0'),cost:Number(p.cost)||0,price:Number(p.price)||0,stock:0,min:0}:({...v,id:v.id||'v_'+id(),name:v.name||v.label||'Varian '+(i+1),code:v.code||((p.code||'VAR')+'-'+String(i+1).padStart(2,'0')),cost:Number(v.cost??p.cost)||0,price:Number(v.price??p.price)||0,stock:Math.max(0,Number(v.stock)||0),min:Math.max(0,Number(v.min)||0)})): [];
   return {...p,prices:Array.isArray(p.prices)?p.prices:[],variants,legacyStock:p.legacyStock??(hadLegacyStringVariants?(Number(p.stock)||0):0),stock:hadLegacyStringVariants?0:(Number(p.stock)||0)};
 });
+lastVerifiedLocalSnapshot=JSON.stringify(db);
 function seed(){return {products:[],transactions:[],stockLogs:[],customers:[],debts:[],incomes:[],expenses:[],cashSessions:[],tombstones:{},settings:{name:'Toko Sembako',address:'',phone:'',paperWidth:'58',autoPrint:'yes'}}}
 function loadDB(){try{return JSON.parse(localStorage.getItem(KEY))||seed()}catch{return seed()}}
+function persistLocalDB(){
+  let serialized;
+  try{
+    serialized=JSON.stringify(db);
+    localStorage.setItem(KEY,serialized);
+    if(localStorage.getItem(KEY)!==serialized)throw new Error('Verifikasi baca ulang localStorage tidak cocok.');
+  }catch(error){
+    if(lastVerifiedLocalSnapshot){
+      try{db=JSON.parse(lastVerifiedLocalSnapshot);renderAll()}catch(restoreError){console.error('Gagal memulihkan data lokal terakhir:',restoreError)}
+    }
+    const localError=new Error('Gagal menyimpan dan memverifikasi data di perangkat. '+(error.message||String(error)));
+    localError.code='local-save-failed';
+    localError.cause=error;
+    const status=$('connectionStatus');
+    if(status){status.textContent='Gagal simpan di perangkat';status.title=localError.message}
+    console.error(localError);
+    throw localError;
+  }
+  lastVerifiedLocalSnapshot=serialized;
+  return serialized;
+}
 function markDeleted(collectionName,idValue){
   if(!collectionName||!idValue)return;
   db.tombstones=db.tombstones&&typeof db.tombstones==='object'?db.tombstones:{};
@@ -240,7 +263,7 @@ function markDeleted(collectionName,idValue){
 }
 function saveDB(){
   // Simpan lokal lebih dulu agar data tidak hilang saat internet/Firebase bermasalah.
-  localStorage.setItem(KEY,JSON.stringify(db));
+  persistLocalDB();
   renderAll();
   if(window.cloudReady && !window.applyingCloud){
     const syncTask = window.cloudSave();
@@ -397,6 +420,7 @@ async function checkout(){
   if(method==='tunai'&&cash<total){checkoutBusy=false;renderCart();return alert('Uang tunai kurang')}
   if(method==='qris'&&qris<total){checkoutBusy=false;renderCart();return alert('Pembayaran QRIS kurang')}
   for(const c of cart){const p=db.products.find(x=>x.id===c.id);if(!p){checkoutBusy=false;renderCart();return alert('Barang tidak ditemukan.');}if(c.variantId){const v=(p.variants||[]).find(x=>x.id===c.variantId);if(!v||v.stock<c.qty){checkoutBusy=false;renderCart();return alert('Stok varian '+(v?.name||c.variant||p.name)+' tidak mencukupi');}}else if(p.stock<c.qty){checkoutBusy=false;renderCart();return alert('Stok '+p.name+' tidak mencukupi');}}
+  const beforeCheckout=JSON.stringify(db);
   const change=method==='kredit'?0:Math.max(0,paid-total);
   const cashPaidGiven=method==='qris'?0:cash;
   const cashPaidNet=method==='qris'?0:Math.max(0,cashPaidGiven-change);
@@ -421,6 +445,14 @@ async function checkout(){
   try{
     await saveDB();
   }catch(error){
+    if(error.code==='local-save-failed'){
+      db=JSON.parse(beforeCheckout);
+      renderAll();
+      checkoutBusy=false;
+      renderCart();
+      alert('Transaksi dibatalkan karena data gagal disimpan di perangkat. Kosongkan ruang penyimpanan lalu coba lagi.');
+      return;
+    }
     syncSucceeded=false;
     console.error('Sinkronisasi transaksi gagal:',error);
   }
@@ -514,7 +546,16 @@ function saveProduct(){
 }
 function renderInventory(){let q=$('inventorySearch').value.toLowerCase(),cat=$('inventoryCat').value,ps=db.products.filter(p=>(p.name.toLowerCase().includes(q)||(p.code||'').toLowerCase().includes(q)||(p.variants||[]).some(v=>String(v.code||'').toLowerCase().includes(q)))&&(!cat||p.category===cat));$('inventoryTable').innerHTML=ps.length?`<table><thead><tr><th>Barang / Kode</th><th>Kategori</th><th>Modal</th><th>Harga jual</th><th>Varian / Kode / Stok</th><th>Stok total</th><th>Aksi</th></tr></thead><tbody>${ps.map(p=>{let total=(p.variants||[]).length?p.variants.reduce((a,v)=>a+(Number(v.stock)||0),0):p.stock;return `<tr><td><b>${esc(p.name)}</b><br><span class="muted">${esc(p.code)}</span></td><td>${esc(p.category)}</td><td>${rupiah(p.cost)}</td><td>${rupiah(p.price)}${(p.prices||[]).map(x=>'<br>'+esc(x.label)+': '+rupiah(x.price)).join('')}</td><td>${(p.variants||[]).map(v=>`<div><b>${esc(v.name)}</b><br><span class="muted">${esc(v.code)} • ${rupiah(v.price)} • Stok ${v.stock}</span></div>`).join('')||'-'}</td><td class="${total<=(p.min||0)?'low':''}">${total}</td><td><div class="actions"><button class="small secondary" onclick="editProduct('${p.id}')">Edit</button><button class="small danger" onclick="deleteProduct('${p.id}')">Hapus</button></div></td></tr>`}).join('')}</tbody></table>`:'<div class="empty">Belum ada barang</div>'}
 function editProduct(pid){openProduct(db.products.find(p=>p.id===pid))}
-function deleteProduct(pid){if(!confirm('Hapus barang ini? Riwayat transaksi lama tetap tersimpan.'))return;markDeleted('products',pid);db.products=db.products.filter(p=>p.id!==pid);saveDB()}
+async function deleteProduct(pid){
+  if(!confirm('Hapus barang ini? Riwayat transaksi lama tetap tersimpan.'))return;
+  const previous=JSON.stringify(db);
+  markDeleted('products',pid);db.products=db.products.filter(p=>p.id!==pid);
+  try{await saveDB();}
+  catch(error){
+    if(error.code==='local-save-failed'){db=JSON.parse(previous);renderAll();alert('Penghapusan dibatalkan karena perubahan gagal disimpan di perangkat.');return;}
+    alert('Penghapusan tersimpan di perangkat, tetapi belum tersinkron ke cloud. Permintaan penghapusan akan dicoba lagi.');
+  }
+}
 function renderStock(){
   const select=$('stockProduct'),previous=select.value;
   select.innerHTML='<option value="">Pilih barang...</option>'+db.products.flatMap(p=>(p.variants||[]).length?p.variants.map(v=>`<option value="${p.id}::${v.id}">${esc(p.name)} - ${esc(v.name)} (stok: ${v.stock})</option>`):[`<option value="${p.id}">${esc(p.name)} (stok: ${p.stock})</option>`]).join('');
@@ -564,7 +605,7 @@ async function recordDebtPayment(debtId){
   const method=prompt('Metode pembayaran: tunai atau qris','tunai');if(!['tunai','qris'].includes((method||'').toLowerCase()))return alert('Metode pembayaran harus tunai atau qris.');
   d.paid=(Number(d.paid)||0)+amount;d.outstanding=Math.max(0,Number(d.total)-d.paid);
   d.payments=Array.isArray(d.payments)?d.payments:[];d.payments.push({id:id(),kind:'installment',debtId:d.id,transactionId:d.transactionId||null,transactionNumber:d.transactionNumber||null,date:today(),time:new Date().toLocaleTimeString('id-ID'),amount,method:method.toLowerCase()});d.syncUpdatedAt=new Date().toISOString();
-  try{await saveDB();renderCustomers();alert('Cicilan berhasil dicatat. Sisa piutang: '+rupiah(d.outstanding));}catch(e){alert('Cicilan tersimpan lokal, tetapi sinkronisasi cloud gagal.')}
+  try{await saveDB();renderCustomers();alert('Cicilan berhasil dicatat. Sisa piutang: '+rupiah(d.outstanding));  }catch(e){alert(e.code==='local-save-failed'?'Cicilan gagal disimpan di perangkat. Periksa ruang penyimpanan sebelum mencoba lagi.':'Cicilan tersimpan di perangkat, tetapi belum tersinkron ke cloud.')}
 }
 function renderTransactions(){let d=$('trxDate').value,q=$('trxSearch').value.toLowerCase(),ts=db.transactions.filter(t=>(!d||t.date===d)&&t.number.toLowerCase().includes(q)).slice().reverse();$('transactionTable').innerHTML=ts.length?`<table><thead><tr><th>Nomor</th><th>Tanggal</th><th>Item</th><th>Total</th><th>Bayar</th><th>Aksi</th></tr></thead><tbody>${ts.map(t=>`<tr><td><b>${t.number}</b></td><td>${t.date}<br>${t.time}</td><td>${t.items.reduce((a,i)=>a+i.qty,0)}</td><td>${rupiah(t.total)}</td><td>${rupiah(t.paid)}</td><td><button class="small secondary" onclick="reprint('${t.id}')">Struk</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Transaksi tidak ditemukan</div>'}
 function reprint(tid){let t=db.transactions.find(x=>x.id===tid);if(t)printReceipt(t)}
@@ -600,7 +641,7 @@ async function saveIncome(){
     const item={id:editId||id(),date,category,amount,method,note,updatedAt:new Date().toISOString()};
     if(editId){const i=db.incomes.findIndex(x=>x.id===editId);if(i>=0)db.incomes[i]=item;else db.incomes.push(item);}else db.incomes.push(item);
     await saveDB();resetIncomeForm();renderIncomes();renderFinance();alert(editId?'Pendapatan berhasil diperbarui.':'Pendapatan berhasil disimpan.');
-  }catch(e){console.error(e);alert('Pendapatan tersimpan lokal, tetapi sinkronisasi cloud gagal.');resetIncomeForm();}
+  }catch(e){console.error(e);alert(e.code==='local-save-failed'?'Pendapatan gagal disimpan di perangkat. Periksa ruang penyimpanan sebelum mencoba lagi.':'Pendapatan tersimpan di perangkat, tetapi belum tersinkron ke cloud.');resetIncomeForm();}
 }
 async function saveExpense(){
   if(financeExpenseBusy)return;
@@ -614,7 +655,7 @@ async function saveExpense(){
     const item={id:editId||id(),date,category,amount,method,note,updatedAt:new Date().toISOString()};
     if(editId){const i=db.expenses.findIndex(x=>x.id===editId);if(i>=0)db.expenses[i]=item;else db.expenses.push(item);}else db.expenses.push(item);
     await saveDB();resetExpenseForm();renderExpenses();renderFinance();alert(editId?'Pengeluaran berhasil diperbarui.':'Pengeluaran berhasil disimpan.');
-  }catch(e){console.error(e);alert('Pengeluaran tersimpan lokal, tetapi sinkronisasi cloud gagal.');resetExpenseForm();}
+  }catch(e){console.error(e);alert(e.code==='local-save-failed'?'Pengeluaran gagal disimpan di perangkat. Periksa ruang penyimpanan sebelum mencoba lagi.':'Pengeluaran tersimpan di perangkat, tetapi belum tersinkron ke cloud.');resetExpenseForm();}
 }
 function editIncome(incomeId){
   const x=db.incomes.find(v=>v.id===incomeId);if(!x)return;
@@ -628,15 +669,25 @@ function editExpense(expenseId){
 }
 async function deleteIncome(incomeId){
   if(!confirm('Hapus pendapatan lain ini?'))return;
+  const previous=JSON.stringify(db);
   markDeleted('incomes',incomeId);
   db.incomes=db.incomes.filter(x=>x.id!==incomeId);
-  try{await saveDB();resetIncomeForm();renderIncomes();renderFinance();}catch(e){alert('Penghapusan tersimpan lokal, tetapi sinkronisasi cloud gagal.');}
+  try{await saveDB();resetIncomeForm();renderIncomes();renderFinance();}
+  catch(e){
+    if(e.code==='local-save-failed'){db=JSON.parse(previous);renderAll();alert('Penghapusan dibatalkan karena perubahan gagal disimpan di perangkat.');return;}
+    alert('Penghapusan tersimpan di perangkat, tetapi belum tersinkron ke cloud. Permintaan penghapusan akan dicoba lagi.');
+  }
 }
 async function deleteExpense(expenseId){
   if(!confirm('Hapus pengeluaran ini?'))return;
+  const previous=JSON.stringify(db);
   markDeleted('expenses',expenseId);
   db.expenses=db.expenses.filter(x=>x.id!==expenseId);
-  try{await saveDB();resetExpenseForm();renderExpenses();renderFinance();}catch(e){alert('Penghapusan tersimpan lokal, tetapi sinkronisasi cloud gagal.');}
+  try{await saveDB();resetExpenseForm();renderExpenses();renderFinance();}
+  catch(e){
+    if(e.code==='local-save-failed'){db=JSON.parse(previous);renderAll();alert('Penghapusan dibatalkan karena perubahan gagal disimpan di perangkat.');return;}
+    alert('Penghapusan tersimpan di perangkat, tetapi belum tersinkron ke cloud. Permintaan penghapusan akan dicoba lagi.');
+  }
 }
 function renderIncomes(){
   setDefaultFinanceDates();
@@ -786,6 +837,8 @@ window.applyingCloud = false;
 window.cloudSaving = false;
 let cloudDb = null;
 let cloudUnsubs = [];
+let activeCloudUid = null;
+let cloudListenerGeneration = 0;
 let cloudSaveQueue = Promise.resolve();
 let deletionFlushPromise = null;
 let isFlushingDeletions = false;
@@ -841,6 +894,10 @@ try {
   cloudDb = firebase.firestore();
 
   auth.onAuthStateChanged(async user => {
+    const userUid=user&&user.uid||null;
+    if(user&&userUid===activeCloudUid&&cloudUnsubs.length)return;
+    activeCloudUid=userUid;
+    const listenerGeneration=++cloudListenerGeneration;
     window.cloudReady = false;
     cloudInitialLoadInProgress = false;
     cloudUnsubs.forEach(fn => fn());
@@ -859,59 +916,70 @@ try {
     $('connectionStatus').textContent = 'Menghubungkan cloud...';
 
     const root = cloudDb.collection('stores').doc('main');
+    const handleListenerError=error=>{
+      if(listenerGeneration===cloudListenerGeneration)cloudError(error);
+    };
     const collections = ['products','transactions','stockLogs','customers','debts','incomes','expenses'];
     collections.forEach(name => {
       const unsub = root.collection(name).onSnapshot(snapshot => {
+        if(listenerGeneration!==cloudListenerGeneration)return;
         cloudData[name] = snapshot.docs.map(d => d.data());
         cloudLoaded[name] = true;
         finishCloudLoadIfReady();
         if (window.cloudReady && !window.cloudSaving) applyCloudData();
-      }, cloudError);
+      }, handleListenerError);
       cloudUnsubs.push(unsub);
     });
     const deletionUnsub = root.collection('deletionRegistry').onSnapshot(snapshot=>{
-      cloudData.deletionRegistry=snapshot.docs.map(d=>d.data());
+      if(listenerGeneration!==cloudListenerGeneration)return;
+      cloudData.deletionRegistry=snapshot.docs.map(d=>({...d.data(),registryId:d.id}));
       cloudLoaded.deletionRegistry=true;
       finishCloudLoadIfReady();
       if(window.cloudReady){
         if(!window.cloudSaving)applyCloudData();
         if(getPendingDeletionIds().length)flushPendingDeletions('deletionRegistry');
       }
-    },cloudError);
+    },handleListenerError);
     cloudUnsubs.push(deletionUnsub);
     const settingsUnsub = root.collection('settings').doc('main').onSnapshot(snapshot => {
+      if(listenerGeneration!==cloudListenerGeneration)return;
       cloudData.settings = snapshot.exists ? snapshot.data() : null;
       cloudData.cashSessions = Array.isArray(cloudData.settings?.cashSessions)?cloudData.settings.cashSessions:[];
       cloudLoaded.settings = true;
       finishCloudLoadIfReady();
       if (window.cloudReady) applyCloudData();
-    }, cloudError);
+    }, handleListenerError);
     cloudUnsubs.push(settingsUnsub);
 
     function applyCloudData(){
-      if (!window.cloudReady) return;
+      if (!window.cloudReady||listenerGeneration!==cloudListenerGeneration) return;
       window.applyingCloud = true;
-      db = {
-        ...db,
-        products: mergeCloudCollection(db.products,cloudData.products,'products'),
-        transactions: mergeCloudCollection(db.transactions,cloudData.transactions,'transactions'),
-        stockLogs: mergeCloudCollection(db.stockLogs,cloudData.stockLogs,'stockLogs'),
-        customers: mergeCloudCollection(db.customers,cloudData.customers,'customers'),
-        debts: mergeCloudCollection(db.debts,cloudData.debts,'debts'),
-        incomes: mergeCloudCollection(db.incomes,cloudData.incomes,'incomes'),
-        expenses: mergeCloudCollection(db.expenses,cloudData.expenses,'expenses'),
-        cashSessions: mergeCloudCollection(db.cashSessions,cloudData.cashSessions,'cashSessions'),
-        settings: mergeCloudSettings()
-      };
-      localStorage.setItem(KEY, JSON.stringify(db));
-      renderAll();
-      loadSettings();
-      window.applyingCloud = false;
+      const previousDb=db;
+      try{
+        db = {
+          ...db,
+          products: mergeCloudCollection(db.products,cloudData.products,'products'),
+          transactions: mergeCloudCollection(db.transactions,cloudData.transactions,'transactions'),
+          stockLogs: mergeCloudCollection(db.stockLogs,cloudData.stockLogs,'stockLogs'),
+          customers: mergeCloudCollection(db.customers,cloudData.customers,'customers'),
+          debts: mergeCloudCollection(db.debts,cloudData.debts,'debts'),
+          incomes: mergeCloudCollection(db.incomes,cloudData.incomes,'incomes'),
+          expenses: mergeCloudCollection(db.expenses,cloudData.expenses,'expenses'),
+          cashSessions: mergeCloudCollection(db.cashSessions,cloudData.cashSessions,'cashSessions'),
+          settings: mergeCloudSettings()
+        };
+        persistLocalDB();
+        renderAll();
+        loadSettings();
+      }catch(error){
+        db=previousDb;
+        cloudError(error);
+      }finally{window.applyingCloud=false}
     }
 
     window.finishCloudLoadIfReady = finishCloudLoadIfReady;
     async function finishCloudLoadIfReady(){
-      if (!Object.values(cloudLoaded).every(Boolean) || window.cloudReady || window.cloudSaving || cloudInitialLoadInProgress) return;
+      if (listenerGeneration!==cloudListenerGeneration||!Object.values(cloudLoaded).every(Boolean) || window.cloudReady || window.cloudSaving || cloudInitialLoadInProgress) return;
       cloudInitialLoadInProgress=true;
       const cloudIsEmpty = !cloudData.products.length && !cloudData.transactions.length &&
                            !cloudData.stockLogs.length && !cloudData.customers.length && !cloudData.debts.length &&
@@ -929,22 +997,30 @@ try {
         }
       } else {
         window.applyingCloud = true;
-        db = {
-          ...db,
-          products: mergeCloudCollection(db.products,cloudData.products,'products'),
-          transactions: mergeCloudCollection(db.transactions,cloudData.transactions,'transactions'),
-          stockLogs: mergeCloudCollection(db.stockLogs,cloudData.stockLogs,'stockLogs'),
-          customers: mergeCloudCollection(db.customers,cloudData.customers,'customers'),
-          debts: mergeCloudCollection(db.debts,cloudData.debts,'debts'),
-          incomes: mergeCloudCollection(db.incomes,cloudData.incomes,'incomes'),
-          expenses: mergeCloudCollection(db.expenses,cloudData.expenses,'expenses'),
-          cashSessions: mergeCloudCollection(db.cashSessions,cloudData.cashSessions,'cashSessions'),
-          settings: mergeCloudSettings()
-        };
-        localStorage.setItem(KEY, JSON.stringify(db));
-        renderAll();
-        loadSettings();
-        window.applyingCloud = false;
+        const previousDb=db;
+        try{
+          db = {
+            ...db,
+            products: mergeCloudCollection(db.products,cloudData.products,'products'),
+            transactions: mergeCloudCollection(db.transactions,cloudData.transactions,'transactions'),
+            stockLogs: mergeCloudCollection(db.stockLogs,cloudData.stockLogs,'stockLogs'),
+            customers: mergeCloudCollection(db.customers,cloudData.customers,'customers'),
+            debts: mergeCloudCollection(db.debts,cloudData.debts,'debts'),
+            incomes: mergeCloudCollection(db.incomes,cloudData.incomes,'incomes'),
+            expenses: mergeCloudCollection(db.expenses,cloudData.expenses,'expenses'),
+            cashSessions: mergeCloudCollection(db.cashSessions,cloudData.cashSessions,'cashSessions'),
+            settings: mergeCloudSettings()
+          };
+          persistLocalDB();
+          renderAll();
+          loadSettings();
+        }catch(error){
+          db=previousDb;
+          window.applyingCloud=false;
+          cloudError(error);
+          cloudInitialLoadInProgress=false;
+          return;
+        }finally{window.applyingCloud=false}
       }
       window.cloudReady = true;
       cloudInitialLoadInProgress=false;
@@ -1013,13 +1089,15 @@ try {
       else setCloudStatus('Sinkronisasi belum selesai',true);
     }catch(error){
       console.error('Sinkronisasi ulang gagal:',error);
-      setCloudStatus('Cloud bermasalah • coba lagi',true,error);
+      cloudError(error);
     }finally{button.disabled=false;}
   };
 
   function cloudError(error){
     console.error('Firebase:',error);
-    setCloudStatus('Cloud bermasalah • coba lagi',true,error);
+    setCloudStatus(error&&error.code==='local-save-failed'
+      ?'Gagal simpan di perangkat'
+      :isDailyQuotaError(error)?'Kuota Firestore terlampaui':'Cloud bermasalah • coba lagi',true,error);
     if (error && (error.code === 'permission-denied' || error.code === 'firestore/permission-denied')) {
       $('cloudLoginError').textContent = 'Akses database ditolak. Periksa Firestore Rules.';
     }
@@ -1039,24 +1117,37 @@ try {
     return Date.parse(raw||'');
   }
 
-  function deletionMarkersFromSnapshot(snapshot){
-    const markers=[];
-    snapshot.docs.forEach(doc=>{
-      const marker=doc.data()||{};
-      if(marker.collectionName&&marker.documentId!=null)markers.push({...marker,registryId:doc.id});
-    });
-    return markers;
+  function isDailyQuotaError(error){
+    return !!(error&&/quota exceeded/i.test(error.message||''));
+  }
+
+  function isRetryableFirestoreError(error){
+    if(isDailyQuotaError(error))return false;
+    return !!(error&&['aborted','deadline-exceeded','resource-exhausted','unavailable'].includes(error.code));
+  }
+
+  async function retryFirestoreOperation(operation){
+    const maxRetries=4;
+    for(let attempt=0;;attempt++){
+      try{return await operation()}
+      catch(error){
+        if(attempt>=maxRetries||!isRetryableFirestoreError(error))throw error;
+        const delay=Math.min(750*Math.pow(2,attempt),12000)+Math.floor(Math.random()*250);
+        setCloudStatus('Cloud sibuk, mencoba ulang '+(attempt+1)+'/'+maxRetries+'...',true,error);
+        await new Promise(resolve=>setTimeout(resolve,delay));
+      }
+    }
   }
 
   async function writeDeletionMarkers(root,pending,user){
     const registry=root.collection('deletionRegistry');
-    const snapshot=await registry.get();
-    const existingIds=new Set(snapshot.docs.map(doc=>doc.id));
-    const markerById=new Map();
+    const existingIds=new Set((cloudData.deletionRegistry||[]).map(marker=>marker.registryId||marker.markerId||
+      (marker.collectionName&&marker.documentId!=null?deletionMarkerId(marker.collectionName,marker.documentId):'')));
+    const operations=[];
     pending.forEach(({collectionName,documentId})=>{
       const markerId=deletionMarkerId(collectionName,documentId);
-      if(existingIds.has(markerId)||markerById.has(markerId))return;
-      markerById.set(markerId,{
+      if(existingIds.has(markerId))return;
+      operations.push({
         markerId,
         data:{
           collectionName:String(collectionName),
@@ -1067,30 +1158,30 @@ try {
         }
       });
     });
-    const operations=[...markerById.values()];
-    for(let i=0;i<operations.length;i+=20){
-      await Promise.all(operations.slice(i,i+20).map(op=>cloudDb.runTransaction(async transaction=>{
-        const ref=registry.doc(op.markerId);
-        const existing=await transaction.get(ref);
-        if(!existing.exists)transaction.set(ref,op.data);
-      })));
+    for(let i=0;i<operations.length;i+=400){
+      const batch=cloudDb.batch();
+      const chunk=operations.slice(i,i+400);
+      chunk.forEach(op=>batch.set(registry.doc(op.markerId),op.data));
+      await retryFirestoreOperation(()=>batch.commit());
+      cloudData.deletionRegistry.push(...chunk.map(op=>({...op.data,registryId:op.markerId})));
+      chunk.forEach(op=>existingIds.add(op.markerId));
     }
-    return registry.get();
+    return operations.map(op=>({...op.data,registryId:op.markerId}));
   }
 
-  async function deleteMarkedDocuments(root,markers){
+  async function deleteMarkedDocuments(root,pending){
     const byCollection=new Map();
-    markers.forEach(marker=>{
-      if(!['products','transactions','stockLogs','customers','debts','incomes','expenses'].includes(marker.collectionName))return;
-      if(!byCollection.has(marker.collectionName))byCollection.set(marker.collectionName,new Set());
-      byCollection.get(marker.collectionName).add(String(marker.documentId));
+    pending.forEach(({collectionName,documentId})=>{
+      if(!['products','transactions','stockLogs','customers','debts','incomes','expenses'].includes(collectionName))return;
+      if(!byCollection.has(collectionName))byCollection.set(collectionName,new Set());
+      byCollection.get(collectionName).add(String(documentId));
     });
     for(const [collectionName,ids] of byCollection){
       const col=root.collection(collectionName),operations=[...ids].map(documentId=>col.doc(documentId));
       for(let i=0;i<operations.length;i+=400){
         const batch=cloudDb.batch();
         operations.slice(i,i+400).forEach(ref=>batch.delete(ref));
-        await batch.commit();
+        await retryFirestoreOperation(()=>batch.commit());
       }
     }
   }
@@ -1099,7 +1190,7 @@ try {
     const collection=root.collection(collectionName);
     const ref=collection.doc(String(item.id));
     const registryRef=root.collection('deletionRegistry').doc(deletionMarkerId(collectionName,item.id));
-    return cloudDb.runTransaction(async transaction=>{
+    return retryFirestoreOperation(()=>cloudDb.runTransaction(async transaction=>{
       const markerSnapshot=await transaction.get(registryRef);
       if(markerSnapshot.exists)return false;
       const remoteSnapshot=await transaction.get(ref);
@@ -1110,12 +1201,12 @@ try {
       }
       transaction.set(ref,item);
       return true;
-    });
+    }));
   }
 
   async function upsertSettingsIfCurrent(root,settings){
     const ref=root.collection('settings').doc('main');
-    await cloudDb.runTransaction(async transaction=>{
+    await retryFirestoreOperation(()=>cloudDb.runTransaction(async transaction=>{
       const remoteSnapshot=await transaction.get(ref);
       if(remoteSnapshot.exists){
         const remote=remoteSnapshot.data()||{};
@@ -1123,7 +1214,7 @@ try {
         if(!Number.isFinite(localTime)||Number.isFinite(remoteTime)&&remoteTime>=localTime)return;
       }
       transaction.set(ref,settings);
-    });
+    }));
   }
 
   async function flushPendingDeletions(source){
@@ -1141,7 +1232,6 @@ try {
   window.addEventListener('online',()=>{
     if(window.cloudReady)window.cloudSave().catch(error=>cloudError(error));
     else if(window.finishCloudLoadIfReady)window.finishCloudLoadIfReady();
-    flushPendingDeletions('online');
   });
 
   window.cloudSave = async function(force=false){
@@ -1155,7 +1245,7 @@ try {
         for(const name of ['products','transactions','stockLogs','customers','debts','incomes','expenses','cashSessions']){
           (db[name]||[]).forEach(item=>{if(item&&!item.id)item.id=id()});
         }
-        localStorage.setItem(KEY,JSON.stringify(db));
+        persistLocalDB();
         const data = JSON.parse(JSON.stringify(db));
         const pendingAtStart=getPendingDeletionIds();
         const pendingByCollection=new Map();
@@ -1163,13 +1253,10 @@ try {
           if(!pendingByCollection.has(collectionName))pendingByCollection.set(collectionName,new Set());
           pendingByCollection.get(collectionName).add(documentId);
         });
-        const registryCol=root.collection('deletionRegistry');
-        const latestRegistrySnapshot=await writeDeletionMarkers(root,pendingAtStart,firebase.auth().currentUser);
-        const latestMarkers=deletionMarkersFromSnapshot(latestRegistrySnapshot);
-        cloudData.deletionRegistry=latestMarkers;
-
-        // All markers are durable before any target document deletion is attempted.
-        await deleteMarkedDocuments(root,latestMarkers);
+        if(pendingAtStart.length){
+          await writeDeletionMarkers(root,pendingAtStart,firebase.auth().currentUser);
+          await deleteMarkedDocuments(root,pendingAtStart);
+        }
 
         // Transactionally recheck marker and remote version immediately before each upsert.
         for (const name of ['products','transactions','stockLogs','customers','debts','incomes','expenses','cashSessions']) {
@@ -1194,10 +1281,12 @@ try {
           db.tombstones[name]=db.tombstones[name].filter(idValue=>!completed.has(String(idValue)));
           if(!db.tombstones[name].length)delete db.tombstones[name];
         });
-        localStorage.setItem(KEY, JSON.stringify(db));
+        persistLocalDB();
         setCloudStatus('Online • tersinkron');
       } catch(error) {
-        setCloudStatus('Cloud bermasalah • coba lagi',true,error);
+        setCloudStatus(error&&error.code==='local-save-failed'
+          ?'Gagal simpan di perangkat'
+          :isDailyQuotaError(error)?'Kuota Firestore terlampaui':'Cloud bermasalah • coba lagi',true,error);
         throw error;
       } finally {
         window.cloudSaving = false;
