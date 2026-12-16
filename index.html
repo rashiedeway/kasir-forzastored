@@ -917,9 +917,11 @@ try {
                            !cloudData.stockLogs.length && !cloudData.customers.length && !cloudData.debts.length &&
                            !cloudData.incomes.length && !cloudData.expenses.length && !cloudData.settings;
       const localHasData = db.products.length || db.transactions.length || db.stockLogs.length || db.customers.length || db.debts.length || db.incomes.length || db.expenses.length || db.cashSessions.length;
+      let initialCloudSaveSucceeded=false;
       if (cloudIsEmpty && localHasData) {
         try {
           await window.cloudSave(true);
+          initialCloudSaveSucceeded=true;
         } catch(e) {
           cloudError(e);
           cloudInitialLoadInProgress=false;
@@ -946,7 +948,9 @@ try {
       }
       window.cloudReady = true;
       cloudInitialLoadInProgress=false;
-      try{await window.cloudSave();}catch(error){cloudError(error);return;}
+      if(!initialCloudSaveSucceeded){
+        try{await window.cloudSave();}catch(error){cloudError(error);return;}
+      }
       if(getPendingDeletionIds().length){
         const deletionSyncSucceeded=await flushPendingDeletions('initial-load');
         if(!deletionSyncSucceeded&&getPendingDeletionIds().length)return;
@@ -1170,10 +1174,16 @@ try {
         // Transactionally recheck marker and remote version immediately before each upsert.
         for (const name of ['products','transactions','stockLogs','customers','debts','incomes','expenses','cashSessions']) {
           const items=data[name]||[];
-          for(let i=0;i<items.length;i+=20){
-            await Promise.all(items.slice(i,i+20).map(async item=>{
-            if (!item.id) item.id = id();
+          const remoteItems=new Map((cloudData[name]||[]).filter(item=>item&&item.id).map(item=>[String(item.id),item]));
+          for(let i=0;i<items.length;i+=5){
+            await Promise.all(items.slice(i,i+5).map(async item=>{
+              if (!item.id) item.id = id();
               if((pendingByCollection.get(name)||new Set()).has(String(item.id)))return;
+              const remoteItem=remoteItems.get(String(item.id));
+              if(remoteItem){
+                const localTime=syncTimestamp(item),remoteTime=syncTimestamp(remoteItem);
+                if(!Number.isFinite(localTime)||Number.isFinite(remoteTime)&&remoteTime>=localTime)return;
+              }
               await upsertIfCurrent(root,name,item);
             }));
           }
