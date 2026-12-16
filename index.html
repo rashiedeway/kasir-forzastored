@@ -346,22 +346,44 @@ async function checkout(){
   const cashPaidNet=method==='qris'?0:Math.max(0,cashPaidGiven-change);
   const tx={id:id(),number:'TRX-'+Date.now().toString().slice(-8),date:today(),time:new Date().toLocaleTimeString('id-ID'),items:cart.map(c=>({...c})),subtotal:sub,discount:disc,total,paid,cashPaid:cashPaidGiven,cashPaidGiven,cashPaidNet,qrisPaid:method==='tunai'?0:qris,paymentMethod:method,customerId:creditCustomerId||null,change,outstanding:method==='kredit'?Math.max(0,total-paid):0,syncUpdatedAt:new Date().toISOString()};
   if(method==='kredit'){const customer=db.customers.find(c=>c.id===creditCustomerId);tx.customerName=customer?.name||'';const debtId=id();const downPaymentId=paid>0?id():null;db.debts.push({id:debtId,transactionId:tx.id,transactionNumber:tx.number,customerId:creditCustomerId,customerName:tx.customerName,date:today(),total,paid:Math.min(total,paid),outstanding:Math.max(0,total-paid),payments:paid>0?[{id:downPaymentId,kind:'downPayment',debtId,transactionId:tx.id,transactionNumber:tx.number,date:today(),time:tx.time,amount:paid,method:qris>0?'qris':'tunai'}]:[],syncUpdatedAt:new Date().toISOString()});}
-  cart.forEach(c=>{const p=db.products.find(x=>x.id===c.id);if(c.variantId){const v=p.variants.find(x=>x.id===c.variantId);v.stock-=c.qty;p.stock=p.variants.reduce((a,x)=>a+(Number(x.stock)||0),0);}else p.stock-=c.qty;});
+  cart.forEach(c=>{
+    const p=db.products.find(x=>x.id===c.id);
+    let target=p,label=p.name;
+    if(c.variantId){
+      target=p.variants.find(x=>x.id===c.variantId);
+      label+=' - '+(target?.name||c.variant||'Varian');
+    }
+    const before=Math.max(0,Number(target?.stock)||0);
+    target.stock=Math.max(0,before-c.qty);
+    const after=target.stock;
+    if(c.variantId)p.stock=p.variants.reduce((a,x)=>a+(Number(x.stock)||0),0);
+    p.syncUpdatedAt=new Date().toISOString();
+    db.stockLogs.push({id:id(),date:today(),time:new Date().toLocaleTimeString('id-ID'),product:label,qty:-c.qty,before,balance:after,action:'Penjualan',note:'Penjualan '+tx.number,syncUpdatedAt:new Date().toISOString()});
+  });
   db.transactions.push(tx);
+  let syncSucceeded=true;
   try{
     await saveDB();
-    clearCart();
-    if(db.settings.autoPrint!=='no')printReceipt(tx);
-    alert(window.cloudReady && firebase.auth().currentUser ? 'Transaksi berhasil disimpan dan tersinkron ke cloud.' : 'Transaksi berhasil disimpan di perangkat ini. Login dan koneksi cloud belum siap, jadi data belum tersinkron ke perangkat lain.');
   }catch(error){
-    // Transaksi sudah aman di localStorage; kosongkan keranjang agar tidak terjual dua kali.
-    clearCart();
-    if(db.settings.autoPrint!=='no')printReceipt(tx);
+    syncSucceeded=false;
     console.error('Sinkronisasi transaksi gagal:',error);
+  }
+  // Keranjang dikosongkan setelah transaksi tersimpan lokal agar tidak terjadi penjualan ganda.
+  clearCart();
+  if(syncSucceeded){
+    alert(window.cloudReady && firebase.auth().currentUser ? 'Transaksi berhasil disimpan dan tersinkron ke cloud.' : 'Transaksi berhasil disimpan di perangkat ini. Login dan koneksi cloud belum siap, jadi data belum tersinkron ke perangkat lain.');
+  }else{
     alert('Transaksi tersimpan di perangkat ini, tetapi gagal disinkronkan ke cloud. Periksa koneksi internet dan Firebase, lalu coba sinkronisasi ulang.');
-  } finally {
+  }
+  // Kegagalan cetak struk tidak boleh dianggap sebagai kegagalan penyimpanan transaksi.
+  if(db.settings.autoPrint!=='no'){
+    try{printReceipt(tx);}catch(printError){console.error('Gagal mencetak struk:',printError);alert('Transaksi sudah tersimpan, tetapi struk gagal dicetak.');}
+  }
+  try{
     checkoutBusy=false;
     renderCart();
+  }finally{
+    checkoutBusy=false;
   }
 }
 function printReceipt(t){let s=db.settings||{},width=Number(s.paperWidth||58),max=width===80?'72mm':'48mm';$('receiptPrint').innerHTML=`<div class="receipt" style="width:${max};max-width:${max};margin:0 auto;font:11px/1.35 monospace;color:#000;word-wrap:break-word"><center><b style="font-size:14px">${esc(s.name||'Toko Sembako')}</b><br>${esc(s.address||'')}<br>${esc(s.phone||'')}<hr><b>STRUK PEMBELIAN</b><br>${esc(t.number)}<br>${esc(t.date)} ${esc(t.time)}</center><hr>${t.items.map(i=>`<div>${esc(i.name)}${i.variant?' - '+esc(i.variant):''}<br>${i.qty} x ${rupiah(i.price)} <span style="float:right">${rupiah(i.qty*i.price)}</span></div>`).join('<br>')}<hr><div>Subtotal <span style="float:right">${rupiah(t.subtotal)}</span></div><div>Diskon <span style="float:right">${rupiah(t.discount)}</span></div><b>Total <span style="float:right">${rupiah(t.total)}</span></b><br>Metode: ${esc(t.paymentMethod||'tunai')}<br>Tunai <span style="float:right">${rupiah(t.cashPaid??t.paid)}</span>${t.paymentMethod!=='tunai'?`<div>QRIS <span style="float:right">${rupiah(t.qrisPaid||0)}</span></div>`:''}</div><div>Kembali <span style="float:right">${rupiah(t.change)}</span></div><hr><center>Terima kasih telah berbelanja</center></div>`;$('receiptPrint').style.display='block';window.print();$('receiptPrint').style.display='none'}
