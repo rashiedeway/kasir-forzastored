@@ -880,7 +880,7 @@ try {
     return map[e.code] || e.message || 'Gagal masuk. Periksa pengaturan Firebase.';
   }
 
-  window.cloudError = function(error){
+  function cloudError(error){
     console.error('Firebase:',error);
     const code=String(error&&error.code||error&&error.name||'unknown');
     const message=String(error&&error.message||'Penyebab belum dapat dibaca.').replace(/https?:\/\/\S+/g,'[tautan]').slice(0,220);
@@ -893,7 +893,8 @@ try {
     if (error && (error.code === 'permission-denied' || error.code === 'firestore/permission-denied')) {
       $('cloudLoginError').textContent = 'Akses database ditolak. Periksa Firestore Rules.';
     }
-  };
+  }
+  window.cloudError=cloudError;
 
   function deletionMarkerId(collectionName,documentId){
     const safeCollection=String(collectionName).replace(/[^A-Za-z0-9_-]/g,'_');
