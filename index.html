@@ -866,14 +866,23 @@ function mergeCloudCollection(localItems,remoteItems,collectionName){
     if(marker&&marker.collectionName===collectionName&&marker.documentId!=null)tombstoned.add(String(marker.documentId));
   });
   const merged=new Map();
-  remote.forEach(item=>{if(item&&item.id&&!tombstoned.has(String(item.id)))merged.set(String(item.id),item)});
+  remote.forEach(item=>{
+    if(item&&item.id&&!tombstoned.has(String(item.id))){
+      merged.set(String(item.id),JSON.parse(JSON.stringify(item)));
+    }
+  });
   local.forEach(item=>{
     if(!item||!item.id||tombstoned.has(String(item.id)))return;
     const remoteItem=remote.find(x=>x&&String(x.id)===String(item.id));
-    if(!remoteItem){merged.set(String(item.id),item);return;}
+    if(!remoteItem){
+      merged.set(String(item.id),JSON.parse(JSON.stringify(item)));
+      return;
+    }
     const localTime=Date.parse(item.syncUpdatedAt||item.updatedAt||item.lastModified||item.modifiedAt||'');
     const remoteTime=Date.parse(remoteItem.syncUpdatedAt||remoteItem.updatedAt||remoteItem.lastModified||remoteItem.modifiedAt||'');
-    if(Number.isFinite(localTime)&&(!Number.isFinite(remoteTime)||localTime>remoteTime))merged.set(String(item.id),item);
+    if(Number.isFinite(localTime)&&(!Number.isFinite(remoteTime)||localTime>remoteTime)){
+      merged.set(String(item.id),JSON.parse(JSON.stringify(item)));
+    }
   });
   return [...merged.values()];
 }
@@ -949,7 +958,7 @@ try {
       cloudData.cashSessions = Array.isArray(cloudData.settings?.cashSessions)?cloudData.settings.cashSessions:[];
       cloudLoaded.settings = true;
       finishCloudLoadIfReady();
-      if (window.cloudReady) applyCloudData();
+      if (window.cloudReady && !window.cloudSaving) applyCloudData();
     }, handleListenerError);
     cloudUnsubs.push(settingsUnsub);
 
