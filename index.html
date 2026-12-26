@@ -65,7 +65,7 @@ footer{padding:18px;text-align:center;color:var(--muted);font-size:11px}
 </style>
 </head>
 <body>
-<header><div><div class="brand">🛒 KASIR SEMBAKO</div><div class="subbrand">Point of Sale • Toko Kelontong • v1.3.1</div></div><div style="display:flex;align-items:center;gap:8px"><div class="status" id="connectionStatus">Menghubungkan...</div><button id="cloudRetryBtn" class="secondary small cloud-retry" onclick="retryCloudSync()">Coba sinkron lagi</button><button id="cloudLogoutBtn" class="secondary small" style="display:none" onclick="cloudLogout()">Keluar</button></div></header>
+<header><div><div class="brand">🛒 KASIR SEMBAKO</div><div class="subbrand">Point of Sale • Toko Kelontong • v1.3.3</div></div><div style="display:flex;align-items:center;gap:8px"><div class="status" id="connectionStatus">Menghubungkan...</div><button id="cloudRetryBtn" class="secondary small cloud-retry" onclick="retryCloudSync()">Coba sinkron lagi</button><button id="cloudLogoutBtn" class="secondary small" style="display:none" onclick="cloudLogout()">Keluar</button></div></header>
 <div class="layout">
 <aside class="no-print"><nav id="nav">
 <button class="active" data-page="dashboard">▦ Dashboard</button>
@@ -177,7 +177,7 @@ footer{padding:18px;text-align:center;color:var(--muted);font-size:11px}
 </section>
 <div class="modal" id="checkoutResultModal" role="dialog" aria-modal="true" aria-labelledby="checkoutResultTitle"><div class="modalbox"><div class="modalhead"><h2 id="checkoutResultTitle">Transaksi berhasil</h2><button class="ghost small" onclick="closeCheckoutResult()">Tutup</button></div><p id="checkoutResultMessage" class="muted"></p><h3 style="font-size:14px;margin:14px 0 8px">Struk transaksi</h3><div id="checkoutReceiptPreview" class="checkout-receipt-preview"></div><div class="checkout-result-actions"><button class="secondary" onclick="closeCheckoutResult()">Selesai</button><button onclick="printCheckoutReceipt()">Cetak Struk</button></div></div></div>
 <section id="receiptPrint" style="display:none"></section>
-<footer>Kasir Sembako POS • v1.3.1 • Simpan backup data secara berkala.</footer>
+<footer>Kasir Sembako POS • v1.3.3 • Simpan backup data secara berkala.</footer>
 </main></div>
 
 <div class="modal" id="productModal"><div class="modalbox"><div class="modalhead"><h2 id="productModalTitle">Tambah Barang</h2><button class="ghost small" onclick="closeProduct()">Tutup</button></div>
@@ -399,7 +399,7 @@ document.addEventListener('keydown',event=>{
   barcodeScanLastKeyAt=now;
 },true);
 function renderCart(){let el=$('cartItems');$('cartCount').textContent=cart.reduce((a,c)=>a+c.qty,0)+' barang';if(!cart.length){el.className='empty';el.textContent='Belum ada barang dipilih'}else{el.className='';el.innerHTML=cart.map(c=>`<div class="cart-row"><div style="min-width:0"><b>${esc(c.name)}${c.variant?' - '+esc(c.variant):''}</b><div class="muted">${esc(c.priceLabel||'')} • ${rupiah(c.price)} × ${c.qty}</div></div><div class="qty"><button class="small" onclick="changeQty('${c.key||c.id}',-1)">−</button><b>${c.qty}</b><button class="small" onclick="changeQty('${c.key||c.id}',1)">+</button><button class="danger small" onclick="removeCart('${c.key||c.id}')">×</button></div></div>`).join('')}
-let sub=cart.reduce((a,c)=>a+c.price*c.qty,0),disc=Math.max(0,Number($('discount').value)||0),total=Math.max(0,sub-disc),paid=Number($('paid').value)||0,qris=Number($('qrisPaid')?.value)||0,method=$('paymentMethod')?.value||'tunai',received=method==='qris'?qris:method==='gabungan'?paid+qris:paid;$('subtotal').textContent=rupiah(sub);$('grandTotal').textContent=rupiah(total);$('change').textContent=rupiah(Math.max(0,received-total));$('checkoutBtn').disabled=!cart.length||received<total}
+let sub=cart.reduce((a,c)=>a+c.price*c.qty,0),disc=Math.max(0,Number($('discount').value)||0),total=Math.max(0,sub-disc),paid=Number($('paid').value)||0,qris=Number($('qrisPaid')?.value)||0,method=$('paymentMethod')?.value||'tunai',received=method==='qris'?qris:method==='gabungan'?paid+qris:paid;$('subtotal').textContent=rupiah(sub);$('grandTotal').textContent=rupiah(total);$('change').textContent=rupiah(Math.max(0,received-total));const paymentInvalid=method==='kredit'?paid>total:received<total;$('checkoutBtn').disabled=!cart.length||paymentInvalid}
 function changeQty(key,d){let c=cart.find(x=>(x.key||x.id)===key),p=db.products.find(x=>x.id===c?.id);if(!c||!p)return;if(d>0){if(c.variantId){let v=p.variants.find(x=>x.id===c.variantId),used=cart.filter(x=>x.id===c.id&&x.variantId===c.variantId).reduce((a,x)=>a+x.qty,0);if(!v||used>=v.stock)return alert('Stok varian tidak mencukupi');}else{let used=cart.filter(x=>x.id===c.id&&!x.variantId).reduce((a,x)=>a+x.qty,0);if(used>=p.stock)return alert('Stok tidak mencukupi');}}c.qty+=d;if(c.qty<=0)removeCart(key);else renderCart()}
 function removeCart(key){cart=cart.filter(c=>(c.key||c.id)!==key);renderCart()}
 function updatePaymentFields(){let m=$('paymentMethod').value;$('cashPaymentFields').style.display=m==='qris'?'none':'block';$('qrisPaymentFields').style.display=(m==='tunai'||m==='kredit')?'none':'block';$('customerCheckoutField').style.display=m==='kredit'?'block':'none';if(m==='kredit')populateCheckoutCustomers();renderCart()}
