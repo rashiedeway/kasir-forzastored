@@ -91,6 +91,59 @@ button{background:#2563eb}button:hover{filter:brightness(1.05)}
 .dash-card[role="button"]:hover,.dashboard-chart-link[role="button"]:hover{transform:translateY(-2px);box-shadow:0 12px 25px #0f172a20;filter:saturate(1.06)}
 .dash-card[role="button"]:focus-visible,.dashboard-chart-link[role="button"]:focus-visible{outline:3px solid #2563eb;outline-offset:3px}
 .dashboard-chart-link{cursor:pointer}
+
+/* POS modern refresh: visual-only layer; preserves existing checkout and data logic */
+.pos-modern{grid-template-columns:minmax(320px,.92fr) minmax(0,1.38fr);align-items:start;gap:16px}
+.pos-modern>.pos-cart-panel{grid-column:1;grid-row:1;position:sticky;top:16px;overflow:hidden;padding:0;border:1px solid #263449;background:#fff;box-shadow:0 12px 30px #17203318}
+.pos-modern>.pos-catalog-panel{grid-column:2;grid-row:1;padding:0;overflow:hidden;background:#202a36;border:1px solid #17212d;box-shadow:0 12px 30px #17203318}
+.pos-cart-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:19px 18px 15px;background:linear-gradient(135deg,#172333,#29394c);color:#fff}
+.pos-cart-head h2,.pos-catalog-head h2{font-size:19px;margin:3px 0 4px;color:inherit}
+.pos-cart-head p,.pos-catalog-head p{margin:0;font-size:12px;opacity:.72}
+.pos-eyebrow{font-size:9px;font-weight:850;letter-spacing:1.4px;opacity:.7}
+.cart-count-badge{white-space:nowrap;border-radius:999px;padding:6px 10px;background:#ffffff1c;color:#fff;font-size:11px;font-weight:800}
+#cartItems{padding:12px 17px;max-height:34vh;overflow:auto;min-height:105px}
+#cartItems.empty{display:grid;place-items:center}
+.pos-cart-divider{border:0;border-top:1px solid #e6ebf1;margin:0 17px 12px}
+.pos-cart-panel>.total,.pos-cart-panel>.field,.pos-cart-panel>#cashPaymentFields,.pos-cart-panel>#qrisPaymentFields,.pos-cart-panel>#checkoutBtn,.pos-cart-panel>button.secondary{margin-left:17px;margin-right:17px}
+.pos-cart-panel>.total{padding:4px 0;color:#4b5563}
+.pos-cart-panel>.grand{padding:12px 13px;border-radius:12px;background:#e9f8ef;color:#08783d;font-size:21px}
+.pos-cart-panel .field label{color:#526174}
+.pos-cart-panel .field input,.pos-cart-panel .field select{border-color:#d8e1eb;background:#f9fbfd;border-radius:10px;min-height:42px}
+#checkoutBtn{background:linear-gradient(135deg,#16a34a,#07833b);border:0;border-radius:11px;min-height:48px;font-size:14px;font-weight:850;box-shadow:0 5px 12px #16a34a30}
+#checkoutBtn:disabled{opacity:.48;box-shadow:none}
+.pos-cart-panel>button.secondary{margin-bottom:18px;border-radius:10px;min-height:40px}
+.pos-cart-panel .cart-row{padding:11px 0;border-bottom:1px solid #edf1f5}
+.pos-cart-panel .cart-row b{font-size:13px}
+.pos-cart-panel .qty button{border-radius:7px;background:#eef3f8;color:#26384c;border:1px solid #dbe4ed}
+.pos-catalog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 19px 13px;color:#fff;background:linear-gradient(110deg,#182433,#26384b)}
+.pos-live{font-size:10px;color:#b8f4d0;white-space:nowrap;border:1px solid #4c8068;border-radius:99px;padding:6px 9px}
+.pos-live i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#22c55e;margin-right:5px;box-shadow:0 0 0 3px #22c55e24}
+.pos-toolbar{padding:13px 16px 8px;margin:0;background:#202a36}
+.pos-toolbar input,.pos-toolbar select{border:1px solid #465466;background:#2c3948;color:#fff;border-radius:9px;min-height:42px}
+.pos-toolbar input::placeholder{color:#bac5d1}
+.pos-toolbar select option{background:#fff;color:#1f2937}
+#categoryFilter{max-width:190px}
+.category-chips{display:flex;gap:7px;overflow-x:auto;padding:8px 16px 13px;background:#202a36;scrollbar-width:thin}
+.category-chip{flex:0 0 auto;border:1px solid #425265;border-radius:8px;padding:8px 12px;background:#2b3948;color:#e8eef5;font-size:11px;font-weight:750;white-space:nowrap;cursor:pointer}
+.category-chip.active,.category-chip:hover{background:#12843f;border-color:#20a454;color:#fff}
+.pos-products{padding:0 16px 17px;grid-template-columns:repeat(auto-fill,minmax(142px,1fr));gap:9px;max-height:68vh;overflow:auto;align-content:start}
+.pos-products .pos-product{position:relative;min-height:128px;border:1px solid #d6dde5;border-left:0;border-radius:9px;padding:10px;background:linear-gradient(180deg,#fff,#f1f4f7);color:#1e293b;box-shadow:0 2px 5px #0002;transition:transform .14s,box-shadow .14s,border-color .14s}
+.pos-products .pos-product:nth-child(5n+1){--tile:#16a34a}.pos-products .pos-product:nth-child(5n+2){--tile:#0d9488}.pos-products .pos-product:nth-child(5n+3){--tile:#2563eb}.pos-products .pos-product:nth-child(5n+4){--tile:#d97706}.pos-products .pos-product:nth-child(5n){--tile:#9333ea}
+.pos-products .pos-product:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;border-radius:9px 0 0 9px;background:var(--tile)}
+.pos-products .pos-product:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 7px 15px #0003;border-color:var(--tile)}
+.pos-products .pos-product:disabled{opacity:.5;cursor:not-allowed;filter:grayscale(.35)}
+.pos-product-top{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.pos-product-icon{display:grid;place-items:center;width:29px;height:29px;border-radius:8px;background:var(--tile);color:#fff;font-weight:900;font-size:13px}
+.pos-stock{font-size:9px;font-weight:800;color:#08783d;background:#dcfce7;padding:4px 6px;border-radius:99px}
+.pos-stock.out{color:#b91c1c;background:#fee2e2}
+.pos-product-name{display:grid;gap:4px;margin-top:10px}
+.pos-product-name strong{font-size:12px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pos-product-name small{font-size:9px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pos-products .pos-product .price{display:block;margin-top:8px;color:#08783d;font-size:13px;font-weight:900}
+.pos-empty{grid-column:1/-1;color:#d5deea}
+@media(max-width:900px){.pos-modern{grid-template-columns:1fr}.pos-modern>.pos-cart-panel{grid-column:1;grid-row:2;position:static}.pos-modern>.pos-catalog-panel{grid-column:1;grid-row:1}.pos-products{max-height:52vh}}
+@media(max-width:600px){.pos-modern{gap:10px}.pos-catalog-head,.pos-cart-head{padding:14px}.pos-toolbar{display:grid;grid-template-columns:1fr}.pos-toolbar>*{min-width:0;max-width:none!important}.pos-products{grid-template-columns:repeat(2,minmax(0,1fr));padding:0 10px 12px;gap:7px;max-height:48vh}.pos-products .pos-product{min-height:116px;padding:9px}.category-chips{padding-left:10px;padding-right:10px}#cartItems{max-height:30vh}.pos-cart-panel>.total,.pos-cart-panel>.field,.pos-cart-panel>#cashPaymentFields,.pos-cart-panel>#qrisPaymentFields,.pos-cart-panel>#checkoutBtn,.pos-cart-panel>button.secondary{margin-left:12px;margin-right:12px}}
+
 </style>
 </head>
 <body>
@@ -128,10 +181,10 @@ button{background:#2563eb}button:hover{filter:brightness(1.05)}
 <div class="dashboard-lower-grid"><div class="panel"><div class="section-title"><h2>Transaksi terbaru</h2><button class="ghost small" onclick="go('transaksi')">Lihat semua</button></div><div id="recent"></div></div><div class="panel"><div class="section-title"><h2>Perlu restok</h2><button class="ghost small" onclick="go('stok')">Kelola stok</button></div><div id="lowList"></div></div></div>
 </section>
 <section id="kasir" class="page">
-<div class="topline"><div><h1>Kasir</h1><div class="muted">Pilih barang untuk memasukkan ke keranjang</div></div><span class="pill" id="cartCount">0 barang</span></div>
-<div class="pos">
-<div class="panel"><div class="toolbar"><input id="barcodeInput" placeholder="Scan barcode lalu tekan Enter..." onkeydown="if(event.key==='Enter'){event.preventDefault();handleBarcode(this.value);this.value=''}"><input id="productSearch" placeholder="Cari nama / kode barang..." oninput="renderProducts()"><select id="categoryFilter" onchange="renderProducts()"><option value="">Semua kategori</option></select></div><div class="products" id="productGrid"></div></div>
-<div class="panel"><h2>Keranjang belanja</h2><div id="cartItems" class="empty">Belum ada barang dipilih</div><hr style="border:0;border-top:1px solid var(--line);margin:10px 0">
+<div class="topline"><div><h1>Kasir</h1><div class="muted">Pilih barang untuk memasukkan ke keranjang</div></div><span class="pill">Katalog & transaksi</span></div>
+<div class="pos pos-modern">
+<div class="panel pos-catalog-panel"><div class="pos-catalog-head"><div><span class="pos-eyebrow">KATALOG TOKO</span><h2>Pilih Produk</h2><p>Ketuk produk untuk menambahkannya ke keranjang.</p></div><span class="pos-live"><i></i> Siap melayani</span></div><div class="toolbar pos-toolbar"><input id="barcodeInput" placeholder="▦  Scan barcode lalu tekan Enter..." onkeydown="if(event.key==='Enter'){event.preventDefault();handleBarcode(this.value);this.value=''}"><input id="productSearch" placeholder="⌕  Cari nama / kode barang..." oninput="renderProducts()"><select id="categoryFilter" onchange="renderProducts()"><option value="">Semua kategori</option></select></div><div id="categoryChips" class="category-chips" aria-label="Filter kategori produk"></div><div class="products pos-products" id="productGrid"></div></div>
+<div class="panel pos-cart-panel"><div class="pos-cart-head"><div><span class="pos-eyebrow">TRANSAKSI AKTIF</span><h2>Keranjang Belanja</h2><p>Periksa barang dan pembayaran sebelum menyimpan.</p></div><span class="cart-count-badge" id="cartCount">0 barang</span></div><div id="cartItems" class="empty">Belum ada barang dipilih</div><hr class="pos-cart-divider">
 <div class="total"><span>Subtotal</span><strong id="subtotal">Rp0</strong></div>
 <div class="field"><label>Diskon transaksi (Rp)</label><input type="number" min="0" id="discount" value="0" oninput="renderCart()"></div>
 <div class="total grand"><span>Total</span><span id="grandTotal">Rp0</span></div>
@@ -373,7 +426,15 @@ function renderAnalysis(){
     .sort((a,b)=>(a.stock<=Number(a.product.min||0)?0:1)-(b.stock<=Number(b.product.min||0)?0:1)||a.daysLeft-b.daysLeft);
   $('priorityStock').innerHTML=priority.length?priority.slice(0,8).map(x=>`<div class="analysis-row"><div><b>${esc(x.product.name)}</b><div class="muted">${x.stock<=Number(x.product.min||0)?'Di bawah batas minimum':`Perkiraan habis ${Math.ceil(x.daysLeft)} hari`}</div></div><b class="low">${x.stock} tersisa</b></div>`).join(''):'<div class="empty">Tidak ada barang yang perlu diprioritaskan.</div>';
 }
-function renderProducts(){let q=$('productSearch').value.toLowerCase(),cat=$('categoryFilter').value;let ps=db.products.filter(p=>(p.name.toLowerCase().includes(q)||(p.code||'').toLowerCase().includes(q))&&(!cat||p.category===cat));$('productGrid').innerHTML=ps.map(p=>`<button class="product" onclick="addCart('${p.id}')" ${productAvailableStock(p)<=0?'disabled':''}><span><strong>${esc(p.name)}</strong><div class="stock">${esc(p.category||'Tanpa kategori')} • Stok ${productAvailableStock(p)}${p.variants?.length?' • '+p.variants.length+' varian':''}</div></span><span class="price">${rupiah(p.price)}</span></button>`).join('')||'<div class="empty">Barang belum tersedia. Tambahkan di menu Data Barang.</div>'}
+function setCashierCategory(category){$('categoryFilter').value=category;renderProducts()}
+function renderProducts(){
+  const q=$('productSearch').value.toLowerCase(),cat=$('categoryFilter').value;
+  const categories=[...new Set(db.products.map(p=>p.category||'Tanpa kategori'))].sort((a,b)=>a.localeCompare(b,'id'));
+  const chipHost=$('categoryChips');
+  if(chipHost)chipHost.innerHTML=[{label:'Semua',value:''},...categories.map(c=>({label:c,value:c}))].map(c=>`<button type="button" class="category-chip ${cat===c.value?'active':''}" data-category="${esc(c.value)}" onclick="setCashierCategory(this.dataset.category)">${esc(c.label)}</button>`).join('');
+  const ps=db.products.filter(p=>(p.name.toLowerCase().includes(q)||(p.code||'').toLowerCase().includes(q))&&(!cat||(p.category||'Tanpa kategori')===cat));
+  $('productGrid').innerHTML=ps.map((p,i)=>`<button class="product pos-product" onclick="addCart('${p.id}')" ${productAvailableStock(p)<=0?'disabled':''}><span class="pos-product-top"><span class="pos-product-icon">${esc((p.name||'B').trim().charAt(0).toUpperCase())}</span><span class="pos-stock ${productAvailableStock(p)<=0?'out':''}">${productAvailableStock(p)<=0?'Habis':'Stok '+productAvailableStock(p)}</span></span><span class="pos-product-name"><strong>${esc(p.name)}</strong><small>${esc(p.category||'Tanpa kategori')}${p.variants?.length?' • '+p.variants.length+' varian':''}</small></span><span class="price">${rupiah(p.price)}</span></button>`).join('')||'<div class="empty pos-empty">Barang belum tersedia atau tidak ditemukan. Periksa pencarian atau tambahkan barang di menu Data Barang.</div>';
+}
 function addCart(pid,forcedVariantId=null){
   let p=db.products.find(x=>x.id===pid);if(!p)return;
   let selectedVariant=null;
