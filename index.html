@@ -76,6 +76,7 @@ main{max-width:1600px;padding:24px}
 button{background:#2563eb}button:hover{filter:brightness(1.05)}
 .secondary{background:#eaf1ff;color:#1d4ed8}.ghost{background:#fff;color:#334155;border:1px solid #dbe3ef}
 .dashboard-heading{align-items:flex-end;margin-bottom:20px}.dashboard-heading h1{font-size:27px;letter-spacing:-.6px}.eyebrow{font-size:10px;font-weight:800;letter-spacing:1.5px;color:#2563eb;margin-bottom:4px}.dashboard-actions{display:flex;align-items:center;gap:10px}.today-chip{background:#fff;border:1px solid #e2e8f0;color:#475569;padding:9px 12px;border-radius:10px;font-size:12px;font-weight:650}
+.dashboard-actions .open-register{background:linear-gradient(120deg,#16a34a,#15803d);color:#fff;border:0;border-radius:11px;padding:11px 17px;font-weight:800;box-shadow:0 5px 14px #16a34a35;display:inline-flex;align-items:center;gap:8px}.dashboard-actions .open-register:hover{filter:brightness(1.07);transform:translateY(-1px);box-shadow:0 8px 18px #16a34a40}.dashboard-actions .open-register:focus-visible{outline:3px solid #86efac;outline-offset:3px}
 .dashboard-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}
 .dash-card{position:relative;overflow:hidden;isolation:isolate;min-height:110px;padding:17px 18px;border-radius:15px;color:#fff;box-shadow:0 8px 20px #0f172a12}
 .dash-card.cyan{background:linear-gradient(120deg,#0ea5b7,#0891b2)}.dash-card.blue{background:linear-gradient(120deg,#3b82f6,#2563eb)}.dash-card.green{background:linear-gradient(120deg,#22c55e,#16a34a)}.dash-card.orange{background:linear-gradient(120deg,#f59e0b,#ea580c)}.dash-card.red{background:linear-gradient(120deg,#f05252,#dc2626)}.dash-card.slate{background:linear-gradient(120deg,#64748b,#475569)}.dash-card.teal{background:linear-gradient(120deg,#14b8a6,#0f766e)}.dash-card.violet{background:linear-gradient(120deg,#8b5cf6,#6d28d9)}
@@ -85,6 +86,11 @@ button{background:#2563eb}button:hover{filter:brightness(1.05)}
 @media(max-width:1050px){.dashboard-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-chart-grid{grid-template-columns:1fr}}
 @media(max-width:680px){main{padding:14px}.dashboard-heading{align-items:flex-start}.dashboard-actions{width:100%;justify-content:space-between}.dashboard-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.dash-card{padding:13px;min-height:102px}.dash-value{font-size:18px}.dashboard-lower-grid{grid-template-columns:1fr}.chart-panel{padding:14px}.chart-area,.hourly-chart{height:210px}.period-tabs button{padding:7px 8px;font-size:11px}}
 
+
+.dash-card[role="button"],.dashboard-chart-link[role="button"]{cursor:pointer;transition:transform .16s ease,box-shadow .16s ease,filter .16s ease}
+.dash-card[role="button"]:hover,.dashboard-chart-link[role="button"]:hover{transform:translateY(-2px);box-shadow:0 12px 25px #0f172a20;filter:saturate(1.06)}
+.dash-card[role="button"]:focus-visible,.dashboard-chart-link[role="button"]:focus-visible{outline:3px solid #2563eb;outline-offset:3px}
+.dashboard-chart-link{cursor:pointer}
 </style>
 </head>
 <body>
@@ -104,20 +110,20 @@ button{background:#2563eb}button:hover{filter:brightness(1.05)}
 </nav></aside>
 <main>
 <section id="dashboard" class="page active">
-<div class="topline dashboard-heading"><div><div class="eyebrow">RINGKASAN TOKO</div><h1>Dashboard</h1><div class="muted">Pantau performa penjualan dan kondisi toko secara langsung.</div></div><div class="dashboard-actions"><span class="today-chip" id="dashboardToday"></span><button onclick="go('kasir')">＋ Transaksi Baru</button></div></div>
+<div class="topline dashboard-heading"><div><div class="eyebrow">RINGKASAN TOKO</div><h1>Dashboard</h1><div class="muted">Pantau performa penjualan dan kondisi toko secara langsung.</div></div><div class="dashboard-actions"><span class="today-chip" id="dashboardToday"></span><button type="button" class="open-register" aria-label="Buka halaman Kasir untuk transaksi baru" onclick="go('kasir')"><span aria-hidden="true">▣</span> Buka Kasir</button></div></div>
 <div class="dashboard-cards">
-<div class="dash-card cyan"><div class="dash-label">Omzet hari ini</div><div class="dash-value" id="mOmzet">Rp0</div><div class="dash-foot">Total nilai transaksi</div><span class="dash-orb"></span></div>
-<div class="dash-card blue"><div class="dash-label">Total transaksi</div><div class="dash-value" id="mTrx">0</div><div class="dash-foot">Transaksi hari ini</div><span class="dash-orb"></span></div>
-<div class="dash-card green"><div class="dash-label">Rata-rata transaksi</div><div class="dash-value" id="mAverage">Rp0</div><div class="dash-foot">Nilai rata-rata per transaksi</div><span class="dash-orb"></span></div>
-<div class="dash-card orange"><div class="dash-label">Laba kotor hari ini</div><div class="dash-value" id="mProfit">Rp0</div><div class="dash-foot">Omzet dikurangi modal barang</div><span class="dash-orb"></span></div>
-<div class="dash-card red"><div class="dash-label">Stok menipis</div><div class="dash-value" id="mLow">0 item</div><div class="dash-foot">Perlu diperiksa / restok</div><span class="dash-orb"></span></div>
-<div class="dash-card slate"><div class="dash-label">Piutang pelanggan</div><div class="dash-value" id="mDebt">Rp0</div><div class="dash-foot">Sisa piutang aktif</div><span class="dash-orb"></span></div>
-<div class="dash-card teal"><div class="dash-label">Pelanggan</div><div class="dash-value" id="mCustomers">0</div><div class="dash-foot">Pelanggan terdaftar</div><span class="dash-orb"></span></div>
-<div class="dash-card violet"><div class="dash-label">Barang terdaftar</div><div class="dash-value" id="mBarang">0</div><div class="dash-foot">Produk dalam inventori</div><span class="dash-orb"></span></div>
+<div class="dash-card cyan" role="button" tabindex="0" data-go="laporan" aria-label="Buka laporan penjualan hari ini"><div class="dash-label">Omzet hari ini</div><div class="dash-value" id="mOmzet">Rp0</div><div class="dash-foot">Total nilai transaksi</div><span class="dash-orb"></span></div>
+<div class="dash-card blue" role="button" tabindex="0" data-go="transaksi" aria-label="Buka riwayat transaksi"><div class="dash-label">Total transaksi</div><div class="dash-value" id="mTrx">0</div><div class="dash-foot">Transaksi hari ini</div><span class="dash-orb"></span></div>
+<div class="dash-card green" role="button" tabindex="0" data-go="laporan" aria-label="Buka laporan rata-rata transaksi"><div class="dash-label">Rata-rata transaksi</div><div class="dash-value" id="mAverage">Rp0</div><div class="dash-foot">Nilai rata-rata per transaksi</div><span class="dash-orb"></span></div>
+<div class="dash-card orange" role="button" tabindex="0" data-go="laporan" aria-label="Buka laporan laba kotor"><div class="dash-label">Laba kotor hari ini</div><div class="dash-value" id="mProfit">Rp0</div><div class="dash-foot">Omzet dikurangi modal barang</div><span class="dash-orb"></span></div>
+<div class="dash-card red" role="button" tabindex="0" data-go="stok" aria-label="Buka inventori stok menipis"><div class="dash-label">Stok menipis</div><div class="dash-value" id="mLow">0 item</div><div class="dash-foot">Perlu diperiksa / restok</div><span class="dash-orb"></span></div>
+<div class="dash-card slate" role="button" tabindex="0" data-go="pelanggan" aria-label="Buka menu pelanggan dan piutang"><div class="dash-label">Piutang pelanggan</div><div class="dash-value" id="mDebt">Rp0</div><div class="dash-foot">Sisa piutang aktif</div><span class="dash-orb"></span></div>
+<div class="dash-card teal" role="button" tabindex="0" data-go="pelanggan" aria-label="Buka daftar pelanggan"><div class="dash-label">Pelanggan</div><div class="dash-value" id="mCustomers">0</div><div class="dash-foot">Pelanggan terdaftar</div><span class="dash-orb"></span></div>
+<div class="dash-card violet" role="button" tabindex="0" data-go="barang" aria-label="Buka data barang"><div class="dash-label">Barang terdaftar</div><div class="dash-value" id="mBarang">0</div><div class="dash-foot">Produk dalam inventori</div><span class="dash-orb"></span></div>
 </div>
 <div class="dashboard-chart-grid">
-<div class="panel chart-panel"><div class="chart-head"><div><h2>Grafik penjualan</h2><div class="muted">Pergerakan omzet berdasarkan periode</div></div><div class="period-tabs"><button class="active" data-period="daily" onclick="setDashboardPeriod('daily')">Harian</button><button data-period="weekly" onclick="setDashboardPeriod('weekly')">Mingguan</button><button data-period="monthly" onclick="setDashboardPeriod('monthly')">Bulanan</button></div></div><div id="salesChart" class="chart-area"></div></div>
-<div class="panel chart-panel"><div class="chart-head"><div><h2>Penjualan per jam</h2><div class="muted">Aktivitas transaksi hari ini</div></div><span class="chart-icon">◷</span></div><div id="hourlyChart" class="hourly-chart"></div></div>
+<div class="panel chart-panel dashboard-chart-link" role="button" tabindex="0" data-go="laporan" aria-label="Buka laporan penjualan"><div class="chart-head"><div><h2>Grafik penjualan</h2><div class="muted">Pergerakan omzet berdasarkan periode</div></div><div class="period-tabs"><button class="active" data-period="daily" onclick="setDashboardPeriod('daily')">Harian</button><button data-period="weekly" onclick="setDashboardPeriod('weekly')">Mingguan</button><button data-period="monthly" onclick="setDashboardPeriod('monthly')">Bulanan</button></div></div><div id="salesChart" class="chart-area"></div></div>
+<div class="panel chart-panel dashboard-chart-link" role="button" tabindex="0" data-go="laporan" aria-label="Buka laporan penjualan per jam"><div class="chart-head"><div><h2>Penjualan per jam</h2><div class="muted">Aktivitas transaksi hari ini</div></div><span class="chart-icon">◷</span></div><div id="hourlyChart" class="hourly-chart"></div></div>
 </div>
 <div class="dashboard-lower-grid"><div class="panel"><div class="section-title"><h2>Transaksi terbaru</h2><button class="ghost small" onclick="go('transaksi')">Lihat semua</button></div><div id="recent"></div></div><div class="panel"><div class="section-title"><h2>Perlu restok</h2><button class="ghost small" onclick="go('stok')">Kelola stok</button></div><div id="lowList"></div></div></div>
 </section>
@@ -305,6 +311,8 @@ function saveDB(){
 }
 function go(page){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===page));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===page));if(page==='kasir'){renderProducts();renderCart()}if(page==='barang')renderInventory();if(page==='stok')renderStock();if(page==='analisis')renderAnalysis();if(page==='transaksi')renderTransactions();if(page==='laporan')renderReport();if(page==='keuangan')renderFinance();if(page==='dashboard')renderDashboard();if(page==='pengaturan')loadSettings();if(page==='pelanggan')renderCustomers()}
 document.getElementById('nav').addEventListener('click',e=>{let b=e.target.closest('button[data-page]');if(b)go(b.dataset.page)});
+document.getElementById('dashboard').addEventListener('click',e=>{const target=e.target.closest('[data-go]');if(!target)return;if(e.target.closest('.period-tabs'))return;go(target.dataset.go)});
+document.getElementById('dashboard').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-go][role="button"]')){e.preventDefault();go(e.target.dataset.go)}});
 function renderAll(){renderDashboard();renderProducts();renderInventory();renderStock();renderAnalysis();renderTransactions();renderReport();renderCustomers();renderFinance();updateFilters()}
 function updateFilters(){let cats=[...new Set(db.products.map(p=>p.category).filter(Boolean))];['categoryFilter','inventoryCat'].forEach(k=>{let el=document.getElementById(k),v=el.value;el.innerHTML='<option value="">Semua kategori</option>'+cats.map(c=>`<option>${esc(c)}</option>`).join('');el.value=v})}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
