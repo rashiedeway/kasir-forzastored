@@ -144,6 +144,17 @@ button{background:#2563eb}button:hover{filter:brightness(1.05)}
 @media(max-width:900px){.pos-modern{grid-template-columns:1fr}.pos-modern>.pos-cart-panel{grid-column:1;grid-row:2;position:static}.pos-modern>.pos-catalog-panel{grid-column:1;grid-row:1}.pos-products{max-height:52vh}}
 @media(max-width:600px){.pos-modern{gap:10px}.pos-catalog-head,.pos-cart-head{padding:14px}.pos-toolbar{display:grid;grid-template-columns:1fr}.pos-toolbar>*{min-width:0;max-width:none!important}.pos-products{grid-template-columns:repeat(2,minmax(0,1fr));padding:0 10px 12px;gap:7px;max-height:48vh}.pos-products .pos-product{min-height:116px;padding:9px}.category-chips{padding-left:10px;padding-right:10px}#cartItems{max-height:30vh}.pos-cart-panel>.total,.pos-cart-panel>.field,.pos-cart-panel>#cashPaymentFields,.pos-cart-panel>#qrisPaymentFields,.pos-cart-panel>#checkoutBtn,.pos-cart-panel>button.secondary{margin-left:12px;margin-right:12px}}
 
+
+/* Saldo Digital */
+.digital-balance-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin-bottom:16px}
+.digital-account{position:relative;overflow:hidden;border-radius:18px;padding:20px;color:#fff;min-height:166px;box-shadow:0 10px 24px #17231b12}
+.digital-account.dana{background:linear-gradient(125deg,#0875c9,#1647a8)}.digital-account.sea{background:linear-gradient(125deg,#087e73,#064e68)}
+.digital-account:after{content:"";position:absolute;width:180px;height:180px;border-radius:50%;right:-45px;top:-75px;background:#ffffff16}
+.digital-account-top{display:flex;justify-content:space-between;align-items:center;position:relative;z-index:1}.digital-account-icon{width:36px;height:36px;border-radius:11px;background:#ffffff25;display:grid;place-items:center;font-size:19px;font-weight:900}.digital-account-tag{font-size:10px;letter-spacing:1px;font-weight:800;background:#ffffff20;padding:6px 9px;border-radius:99px}.digital-account-name{font-size:14px;margin-top:15px;opacity:.9;position:relative;z-index:1}.digital-account-value{font-size:30px;font-weight:850;letter-spacing:-.6px;position:relative;z-index:1}.digital-account-foot{font-size:11px;opacity:.82;position:relative;z-index:1}
+.digital-content-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:15px}.digital-note{font-size:11px;margin:10px 0 0}.digital-flow-summary{display:grid;grid-template-columns:1fr 1fr;gap:9px}.digital-flow-item{background:#f8fafc;border:1px solid #e5eaf0;border-radius:12px;padding:12px}.digital-flow-item span{display:block;color:#64748b;font-size:11px}.digital-flow-item b{font-size:17px}.digital-help{margin-top:14px;padding:13px;border-radius:12px;background:#f0fdf4;color:#24543a;font-size:12px}.digital-help ul{margin:7px 0 0;padding-left:18px}.digital-help li{margin:4px 0}.digital-in{color:#15803d;font-weight:750}.digital-out{color:#b91c1c;font-weight:750}
+nav button[data-page="saldoDigital"]{--tab:#0e7490;--tabbg:#ecfeff}
+@media(max-width:760px){.digital-balance-grid,.digital-content-grid{grid-template-columns:1fr}.digital-account-value{font-size:26px}}
+
 </style>
 </head>
 <body>
@@ -159,6 +170,7 @@ button{background:#2563eb}button:hover{filter:brightness(1.05)}
 <button data-page="pelanggan">♙ Pelanggan & Piutang</button>
 <button data-page="laporan">▥ Laporan</button>
 <button data-page="keuangan">₹ Keuangan</button>
+<button data-page="saldoDigital">▣ Saldo Digital</button>
 <button data-page="pengaturan">⚙ Pengaturan</button>
 </nav></aside>
 <main>
@@ -268,6 +280,27 @@ button{background:#2563eb}button:hover{filter:brightness(1.05)}
 <div class="modal" id="checkoutResultModal" role="dialog" aria-modal="true" aria-labelledby="checkoutResultTitle"><div class="modalbox"><div class="modalhead"><h2 id="checkoutResultTitle">Transaksi berhasil</h2><button class="ghost small" onclick="closeCheckoutResult()">Tutup</button></div><p id="checkoutResultMessage" class="muted"></p><h3 style="font-size:14px;margin:14px 0 8px">Struk transaksi</h3><div id="checkoutReceiptPreview" class="checkout-receipt-preview"></div><div class="checkout-result-actions"><button class="secondary" onclick="closeCheckoutResult()">Selesai</button><button onclick="printCheckoutReceipt()">Cetak Struk</button></div></div></div>
 <section id="receiptPrint" style="display:none"></section>
 <footer>Kasir Sembako POS • v1.3.3 • Simpan backup data secara berkala.</footer>
+<section id="saldoDigital" class="page">
+<div class="topline"><div><div class="eyebrow">DOMPET TOKO</div><h1>Saldo Digital</h1><div class="muted">Pantau saldo DANA Bisnis dan SeaBank, transfer antar akun, serta catat penggunaan saldo.</div></div><span class="pill">Saldo & mutasi</span></div>
+<div class="digital-balance-grid">
+ <div class="digital-account dana"><div class="digital-account-top"><span class="digital-account-icon">D</span><span class="digital-account-tag">PENERIMA QRIS</span></div><div class="digital-account-name">DANA Bisnis</div><div class="digital-account-value" id="digitalDanaBalance">Rp0</div><div class="digital-account-foot">Penerimaan QRIS otomatis masuk ke akun ini.</div></div>
+ <div class="digital-account sea"><div class="digital-account-top"><span class="digital-account-icon">S</span><span class="digital-account-tag">TRANSAKSI BANK</span></div><div class="digital-account-name">SeaBank</div><div class="digital-account-value" id="digitalSeaBalance">Rp0</div><div class="digital-account-foot">Untuk transaksi dan pembayaran melalui bank.</div></div>
+</div>
+<div class="digital-content-grid">
+ <div class="panel"><div class="section-title"><div><h2>Catat aktivitas saldo</h2><div class="muted">Transfer, penggunaan saldo, atau saldo awal.</div></div></div>
+  <div class="field"><label>Jenis aktivitas</label><select id="digitalAction" onchange="updateDigitalActionFields()"><option value="transfer">Transfer antar akun</option><option value="topup_ewallet">Top up e-wallet dari DANA Bisnis</option><option value="bank_payment">Transaksi / pembayaran bank dari SeaBank</option><option value="opening">Catat saldo awal / penambahan saldo</option></select></div>
+  <div class="field" id="digitalFromField"><label>Akun sumber</label><select id="digitalFrom"><option value="dana">DANA Bisnis</option><option value="seabank">SeaBank</option></select></div>
+  <div class="field" id="digitalToField"><label>Akun tujuan</label><select id="digitalTo"><option value="seabank">SeaBank</option><option value="dana">DANA Bisnis</option></select></div>
+  <div class="field" id="digitalOpeningAccountField" style="display:none"><label>Akun yang ditambah saldo</label><select id="digitalOpeningAccount"><option value="dana">DANA Bisnis</option><option value="seabank">SeaBank</option></select></div>
+  <div class="field"><label>Nominal (Rp)</label><input id="digitalAmount" type="number" min="1" step="1" placeholder="Masukkan nominal"></div>
+  <div class="field"><label>Catatan / tujuan / penerima</label><input id="digitalNote" maxlength="120" placeholder="Contoh: Transfer ke SeaBank / Top up GoPay"></div>
+  <button type="button" id="digitalSaveBtn" onclick="saveDigitalActivity()" style="width:100%">Simpan Aktivitas</button>
+  <p class="muted digital-note">Setiap aktivitas dicatat dalam riwayat. Saldo tidak boleh menjadi minus. Pastikan transaksi sudah benar sebelum disimpan.</p>
+ </div>
+ <div class="panel"><div class="section-title"><div><h2>Alur saldo digital</h2><div class="muted">Ringkasan pergerakan antar akun.</div></div></div><div id="digitalFlowSummary" class="digital-flow-summary"></div><div class="digital-help"><b>Aturan otomatis</b><ul><li>Pembayaran QRIS dari Kasir masuk ke DANA Bisnis.</li><li>Transfer DANA Bisnis ↔ SeaBank mengurangi saldo sumber dan menambah saldo tujuan.</li><li>Top up e-wallet mengurangi saldo DANA Bisnis.</li><li>Transaksi bank mengurangi saldo SeaBank.</li></ul></div></div>
+</div>
+<div class="panel"><div class="section-title"><div><h2>Riwayat Saldo Digital</h2><div class="muted">Mutasi otomatis QRIS dan aktivitas yang dicatat.</div></div><span class="pill" id="digitalLedgerCount">0 aktivitas</span></div><div class="tablewrap" id="digitalLedgerTable"></div></div>
+</section>
 </main></div>
 
 <div class="modal" id="productModal"><div class="modalbox"><div class="modalhead"><h2 id="productModalTitle">Tambah Barang</h2><button class="ghost small" onclick="closeProduct()">Tutup</button></div>
@@ -316,13 +349,15 @@ db.incomes=Array.isArray(db.incomes)?db.incomes:[];db.expenses=Array.isArray(db.
 db.cashSessions=Array.isArray(db.cashSessions)?db.cashSessions:[];
 db.tombstones=(db.tombstones&&typeof db.tombstones==='object')&&!Array.isArray(db.tombstones)?db.tombstones:{};
 db.settings={...{name:'Toko Sembako',address:'',phone:'',paperWidth:'58',autoPrint:'yes'},...(db.settings||{})};
+db.settings.digitalWallet=db.settings.digitalWallet&&typeof db.settings.digitalWallet==='object'?db.settings.digitalWallet:{ledger:[]};
+db.settings.digitalWallet.ledger=Array.isArray(db.settings.digitalWallet.ledger)?db.settings.digitalWallet.ledger:[];
 db.products=(db.products||[]).map(p=>{
   const hadLegacyStringVariants=Array.isArray(p.variants)&&p.variants.some(v=>typeof v==='string');
   const variants=Array.isArray(p.variants)?p.variants.map((v,i)=>typeof v==='string'?{id:'v_'+id(),name:v,code:(p.code||'VAR')+'-'+String(i+1).padStart(2,'0'),cost:Number(p.cost)||0,price:Number(p.price)||0,stock:0,min:0}:({...v,id:v.id||'v_'+id(),name:v.name||v.label||'Varian '+(i+1),code:v.code||((p.code||'VAR')+'-'+String(i+1).padStart(2,'0')),cost:Number(v.cost??p.cost)||0,price:Number(v.price??p.price)||0,stock:Math.max(0,Number(v.stock)||0),min:Math.max(0,Number(v.min)||0)})): [];
   return {...p,prices:Array.isArray(p.prices)?p.prices:[],variants,legacyStock:p.legacyStock??(hadLegacyStringVariants?(Number(p.stock)||0):0),stock:hadLegacyStringVariants?0:(Number(p.stock)||0)};
 });
 lastVerifiedLocalSnapshot=JSON.stringify(db);
-function seed(){return {products:[],transactions:[],stockLogs:[],customers:[],debts:[],incomes:[],expenses:[],cashSessions:[],tombstones:{},settings:{name:'Toko Sembako',address:'',phone:'',paperWidth:'58',autoPrint:'yes'}}}
+function seed(){return {products:[],transactions:[],stockLogs:[],customers:[],debts:[],incomes:[],expenses:[],cashSessions:[],tombstones:{},settings:{name:'Toko Sembako',address:'',phone:'',paperWidth:'58',autoPrint:'yes',digitalWallet:{ledger:[]}}}}
 function loadDB(){try{return JSON.parse(localStorage.getItem(KEY))||seed()}catch{return seed()}}
 function persistLocalDB(){
   let serialized;
@@ -362,7 +397,7 @@ function saveDB(){
   }
   return Promise.resolve();
 }
-function go(page){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===page));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===page));if(page==='kasir'){renderProducts();renderCart()}if(page==='barang')renderInventory();if(page==='stok')renderStock();if(page==='analisis')renderAnalysis();if(page==='transaksi')renderTransactions();if(page==='laporan')renderReport();if(page==='keuangan')renderFinance();if(page==='dashboard')renderDashboard();if(page==='pengaturan')loadSettings();if(page==='pelanggan')renderCustomers()}
+function go(page){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===page));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===page));if(page==='kasir'){renderProducts();renderCart()}if(page==='barang')renderInventory();if(page==='stok')renderStock();if(page==='analisis')renderAnalysis();if(page==='transaksi')renderTransactions();if(page==='laporan')renderReport();if(page==='keuangan')renderFinance();if(page==='dashboard')renderDashboard();if(page==='pengaturan')loadSettings();if(page==='pelanggan')renderCustomers();if(page==='saldoDigital')renderDigitalWallet()}
 document.getElementById('nav').addEventListener('click',e=>{let b=e.target.closest('button[data-page]');if(b)go(b.dataset.page)});
 document.getElementById('dashboard').addEventListener('click',e=>{const target=e.target.closest('[data-go]');if(!target)return;if(e.target.closest('.period-tabs'))return;go(target.dataset.go)});
 document.getElementById('dashboard').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-go][role="button"]')){e.preventDefault();go(e.target.dataset.go)}});
@@ -559,6 +594,7 @@ async function checkout(){
   const cashPaidGiven=method==='qris'?0:cash;
   const cashPaidNet=method==='qris'?0:Math.max(0,cashPaidGiven-change);
   const tx={id:id(),number:'TRX-'+Date.now().toString().slice(-8),date:today(),time:new Date().toLocaleTimeString('id-ID'),items:cart.map(c=>({...c})),subtotal:sub,discount:disc,total,paid,cashPaid:cashPaidGiven,cashPaidGiven,cashPaidNet,qrisPaid:method==='tunai'?0:qris,paymentMethod:method,customerId:creditCustomerId||null,change,outstanding:method==='kredit'?Math.max(0,total-paid):0,syncUpdatedAt:new Date().toISOString()};
+  if(qris>0){ensureDigitalWallet();const walletLedger=db.settings.digitalWallet.ledger;if(!walletLedger.some(x=>x.relatedTransactionId===tx.id&&x.type==='qris_in'))walletLedger.push({id:id(),type:'qris_in',to:'dana',amount:qris,date:tx.date,time:tx.time,note:'Pembayaran QRIS '+tx.number,relatedTransactionId:tx.id,syncUpdatedAt:new Date().toISOString()});db.settings.syncUpdatedAt=new Date().toISOString();}
   if(method==='kredit'){const customer=db.customers.find(c=>c.id===creditCustomerId);tx.customerName=customer?.name||'';const debtId=id();const downPaymentId=paid>0?id():null;db.debts.push({id:debtId,transactionId:tx.id,transactionNumber:tx.number,customerId:creditCustomerId,customerName:tx.customerName,date:today(),total,paid:Math.min(total,paid),outstanding:Math.max(0,total-paid),payments:paid>0?[{id:downPaymentId,kind:'downPayment',debtId,transactionId:tx.id,transactionNumber:tx.number,date:today(),time:tx.time,amount:paid,method:qris>0?'qris':'tunai'}]:[],syncUpdatedAt:new Date().toISOString()});}
   cart.forEach(c=>{
     const p=db.products.find(x=>x.id===c.id);
@@ -887,6 +923,56 @@ async function saveCashSession(){
 function formatIndoDate(date){
   if(!date)return '-';const d=new Date(date+'T00:00:00');return Number.isNaN(d.getTime())?date:d.toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'});
 }
+function ensureDigitalWallet(){
+  db.settings=db.settings||{};
+  db.settings.digitalWallet=db.settings.digitalWallet&&typeof db.settings.digitalWallet==='object'?db.settings.digitalWallet:{ledger:[]};
+  db.settings.digitalWallet.ledger=Array.isArray(db.settings.digitalWallet.ledger)?db.settings.digitalWallet.ledger:[];
+  return db.settings.digitalWallet;
+}
+function digitalAccountLabel(key){return key==='dana'?'DANA Bisnis':'SeaBank'}
+function digitalBalances(){
+  const ledger=ensureDigitalWallet().ledger;
+  const balances={dana:0,seabank:0};
+  ledger.forEach(x=>{const amount=Math.max(0,Number(x.amount)||0);if(x.to&&balances[x.to]!==undefined)balances[x.to]+=amount;if(x.from&&balances[x.from]!==undefined)balances[x.from]-=amount;});
+  return balances;
+}
+function renderDigitalWallet(){
+  const ledger=ensureDigitalWallet().ledger.slice().sort((a,b)=>(b.createdAt||b.date||'').localeCompare(a.createdAt||a.date||''));
+  const balances=digitalBalances();
+  $('digitalDanaBalance').textContent=rupiah(balances.dana);$('digitalSeaBalance').textContent=rupiah(balances.seabank);
+  const sum=(type,account)=>ledger.filter(x=>x.type===type&&((x.to===account)||(x.from===account))).reduce((a,x)=>a+(Number(x.amount)||0),0);
+  $('digitalFlowSummary').innerHTML=`<div class="digital-flow-item"><span>QRIS masuk DANA Bisnis</span><b class="digital-in">${rupiah(sum('qris_in','dana'))}</b></div><div class="digital-flow-item"><span>Transfer ke SeaBank</span><b>${rupiah(ledger.filter(x=>x.type==='transfer'&&x.from==='dana').reduce((a,x)=>a+(Number(x.amount)||0),0))}</b></div><div class="digital-flow-item"><span>Top up e-wallet</span><b>${rupiah(sum('topup_ewallet','dana'))}</b></div><div class="digital-flow-item"><span>Transaksi dari SeaBank</span><b>${rupiah(sum('bank_payment','seabank'))}</b></div>`;
+  $('digitalLedgerCount').textContent=ledger.length+' aktivitas';
+  $('digitalLedgerTable').innerHTML=ledger.length?`<table><thead><tr><th>Tanggal</th><th>Aktivitas</th><th>Akun</th><th>Nominal</th><th>Catatan</th></tr></thead><tbody>${ledger.map(x=>{let label=x.type==='qris_in'?'Penerimaan QRIS':x.type==='transfer'?'Transfer antar akun':x.type==='topup_ewallet'?'Top up e-wallet':x.type==='bank_payment'?'Transaksi bank':'Saldo awal / penambahan';let account=x.from&&x.to?digitalAccountLabel(x.from)+' → '+digitalAccountLabel(x.to):x.to?'Masuk '+digitalAccountLabel(x.to):'Keluar '+digitalAccountLabel(x.from);let incoming=!!x.to;return `<tr><td>${esc(x.date||'-')}<br><span class="muted">${esc(x.time||'')}</span></td><td><b>${label}</b></td><td>${account}</td><td class="${incoming?'digital-in':'digital-out'}">${incoming?'+':'−'}${rupiah(x.amount)}</td><td>${esc(x.note||'-')}</td></tr>`}).join('')}</tbody></table>`:'<div class="empty">Belum ada mutasi saldo digital. Pembayaran QRIS berikutnya akan otomatis tercatat di DANA Bisnis.</div>';
+}
+function updateDigitalActionFields(){
+  const action=$('digitalAction').value;
+  $('digitalFromField').style.display=action==='transfer'?'block':'none';
+  $('digitalToField').style.display=action==='transfer'?'block':'none';
+  $('digitalOpeningAccountField').style.display=action==='opening'?'block':'none';
+  if(action==='topup_ewallet')$('digitalSaveBtn').textContent='Catat Top up e-wallet';
+  else if(action==='bank_payment')$('digitalSaveBtn').textContent='Catat Transaksi Bank';
+  else if(action==='opening')$('digitalSaveBtn').textContent='Simpan Penambahan Saldo';
+  else $('digitalSaveBtn').textContent='Simpan Transfer';
+}
+async function saveDigitalActivity(){
+  const action=$('digitalAction').value,amount=Math.floor(Number($('digitalAmount').value)||0),note=$('digitalNote').value.trim();
+  if(!Number.isSafeInteger(amount)||amount<=0)return alert('Masukkan nominal lebih dari Rp0.');
+  let entry={id:id(),amount,date:today(),time:new Date().toLocaleTimeString('id-ID'),note,syncUpdatedAt:new Date().toISOString()};
+  if(action==='transfer'){
+    const from=$('digitalFrom').value,to=$('digitalTo').value;
+    if(from===to)return alert('Akun sumber dan tujuan harus berbeda.');
+    entry={...entry,type:'transfer',from,to};
+  }else if(action==='topup_ewallet')entry={...entry,type:'topup_ewallet',from:'dana'};
+  else if(action==='bank_payment')entry={...entry,type:'bank_payment',from:'seabank'};
+  else entry={...entry,type:'opening',to:$('digitalOpeningAccount').value};
+  const balances=digitalBalances();
+  if(entry.from&&balances[entry.from]<amount)return alert('Saldo '+digitalAccountLabel(entry.from)+' tidak mencukupi. Saldo tersedia: '+rupiah(balances[entry.from]));
+  const wallet=ensureDigitalWallet();wallet.ledger.push(entry);db.settings.syncUpdatedAt=new Date().toISOString();
+  try{await saveDB();$('digitalAmount').value='';$('digitalNote').value='';renderDigitalWallet();alert('Aktivitas saldo digital berhasil disimpan.');}
+  catch(error){alert('Gagal menyimpan aktivitas. Periksa status penyimpanan dan cloud.');console.error(error);}
+}
+
 function renderFinance(){
   setDefaultFinanceDates();
   if($('cashSessionDate')&&!$('cashSessionDate').value)$('cashSessionDate').value=today();
