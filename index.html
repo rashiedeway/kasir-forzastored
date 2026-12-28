@@ -292,12 +292,13 @@ nav button[data-page="saldoDigital"]{--tab:#0e7490;--tabbg:#ecfeff}
   <div class="field" id="digitalFromField"><label>Akun sumber</label><select id="digitalFrom"><option value="dana">DANA Bisnis</option><option value="seabank">SeaBank</option></select></div>
   <div class="field" id="digitalToField"><label>Akun tujuan</label><select id="digitalTo"><option value="seabank">SeaBank</option><option value="dana">DANA Bisnis</option></select></div>
   <div class="field" id="digitalOpeningAccountField" style="display:none"><label>Akun yang ditambah saldo</label><select id="digitalOpeningAccount"><option value="dana">DANA Bisnis</option><option value="seabank">SeaBank</option></select></div>
-  <div class="field"><label>Nominal (Rp)</label><input id="digitalAmount" type="number" min="1" step="1" placeholder="Masukkan nominal"></div>
+  <div class="field"><label>Nominal transaksi (Rp)</label><input id="digitalAmount" type="number" min="1" step="1" placeholder="Masukkan nominal"></div>
+  <div class="field" id="digitalAdminFields" style="display:none"><label>Nominal admin (Rp)</label><input id="digitalAdminAmount" type="number" min="0" step="1" value="0" placeholder="0"><label style="margin-top:8px">Penerima admin</label><select id="digitalAdminType"><option value="internal">Admin dalam — masuk saldo digital</option><option value="external">Admin luar — masuk saldo kasir</option></select><small class="muted">Admin dalam menambah saldo DANA / SeaBank. Admin luar dicatat sebagai pemasukan tunai kasir.</small></div>
   <div class="field"><label>Catatan / tujuan / penerima</label><input id="digitalNote" maxlength="120" placeholder="Contoh: Transfer ke SeaBank / Top up GoPay"></div>
   <button type="button" id="digitalSaveBtn" onclick="saveDigitalActivity()" style="width:100%">Simpan Aktivitas</button>
   <p class="muted digital-note">Setiap aktivitas dicatat dalam riwayat. Saldo tidak boleh menjadi minus. Pastikan transaksi sudah benar sebelum disimpan.</p>
  </div>
- <div class="panel"><div class="section-title"><div><h2>Alur saldo digital</h2><div class="muted">Ringkasan pergerakan antar akun.</div></div></div><div id="digitalFlowSummary" class="digital-flow-summary"></div><div class="digital-help"><b>Aturan otomatis</b><ul><li>Pembayaran QRIS dari Kasir masuk ke DANA Bisnis.</li><li>Transfer DANA Bisnis ↔ SeaBank mengurangi saldo sumber dan menambah saldo tujuan.</li><li>Top up e-wallet mengurangi saldo DANA Bisnis.</li><li>Transaksi bank mengurangi saldo SeaBank.</li></ul></div></div>
+ <div class="panel"><div class="section-title"><div><h2>Alur saldo digital</h2><div class="muted">Ringkasan pergerakan antar akun.</div></div></div><div id="digitalFlowSummary" class="digital-flow-summary"></div><div class="digital-help"><b>Aturan otomatis</b><ul><li>Pembayaran QRIS dari Kasir masuk ke DANA Bisnis.</li><li>Transfer DANA Bisnis ↔ SeaBank mengurangi saldo sumber dan menambah saldo tujuan.</li><li>Top up e-wallet mengurangi saldo DANA Bisnis.</li><li>Transaksi bank mengurangi saldo SeaBank.</li><li>Admin dalam menambah saldo akun digital terkait; admin luar dicatat sebagai pemasukan tunai kasir.</li></ul></div></div>
 </div>
 <div class="panel"><div class="section-title"><div><h2>Riwayat Saldo Digital</h2><div class="muted">Mutasi otomatis QRIS dan aktivitas yang dicatat.</div></div><span class="pill" id="digitalLedgerCount">0 aktivitas</span></div><div class="tablewrap" id="digitalLedgerTable"></div></div>
 </section>
@@ -762,10 +763,24 @@ function renderCustomers(){
   $('customerCount').textContent=db.customers.length;
   const outstanding=db.debts.reduce((a,d)=>a+Math.max(0,Number(d.outstanding)||0),0);
   $('debtTotal').textContent=rupiah(outstanding);
-  $('customerTable').innerHTML=db.customers.length?`<table><thead><tr><th>Nama</th><th>Telepon</th><th>Catatan</th><th>Piutang</th></tr></thead><tbody>${db.customers.map(c=>{let bal=db.debts.filter(d=>d.customerId===c.id).reduce((a,d)=>a+(Number(d.outstanding)||0),0);return `<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.phone||'-')}</td><td>${esc(c.note||'-')}</td><td>${rupiah(bal)}</td></tr>`}).join('')}</tbody></table>`:'<div class="empty">Belum ada pelanggan. Tambahkan pelanggan di atas.</div>';
+  $('customerTable').innerHTML=db.customers.length?`<table><thead><tr><th>Nama</th><th>Telepon</th><th>Catatan</th><th>Piutang</th><th>Aksi</th></tr></thead><tbody>${db.customers.map(c=>{let bal=db.debts.filter(d=>d.customerId===c.id).reduce((a,d)=>a+Math.max(0,Number(d.outstanding)||0),0);return `<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.phone||'-')}</td><td>${esc(c.note||'-')}</td><td>${rupiah(bal)}</td><td>${bal>0?`<button class="small" onclick="settleCustomerDebts('${esc(c.id)}')">Lunasi semua</button>`:'-'}</td></tr>`}).join('')}</tbody></table>`:'<div class="empty">Belum ada pelanggan. Tambahkan pelanggan di atas.</div>';
   const active=db.debts.filter(d=>(Number(d.outstanding)||0)>0);
   $('debtTable').innerHTML=active.length?`<table><thead><tr><th>Pelanggan</th><th>Transaksi</th><th>Tanggal</th><th>Total</th><th>Dibayar</th><th>Sisa</th><th>Aksi</th></tr></thead><tbody>${active.map(d=>`<tr><td>${esc(d.customerName||'')}</td><td>${esc(d.transactionNumber||'')}</td><td>${esc(d.date||'')}</td><td>${rupiah(d.total)}</td><td>${rupiah(d.paid)}</td><td class="low">${rupiah(d.outstanding)}</td><td><button class="small" onclick="recordDebtPayment('${d.id}')">Catat cicilan</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Tidak ada piutang aktif.</div>';
   populateCheckoutCustomers();
+}
+async function settleCustomerDebts(customerId){
+  const customer=db.customers.find(c=>c.id===customerId);if(!customer)return;
+  const openDebts=db.debts.filter(d=>d.customerId===customerId&&Math.max(0,Number(d.outstanding)||0)>0);
+  if(!openDebts.length)return alert('Pelanggan ini tidak memiliki hutang aktif.');
+  const total=openDebts.reduce((sum,d)=>sum+Math.max(0,Number(d.outstanding)||0),0);
+  if(!confirm('Lunasi seluruh hutang '+customer.name+'?\n'+openDebts.length+' transaksi\nTotal: '+rupiah(total)+'\nTindakan ini akan menandai semua piutang aktif pelanggan menjadi lunas.'))return;
+  const method=prompt('Metode pembayaran untuk pelunasan semua hutang: tunai atau qris','tunai');
+  if(method===null)return;const normalizedMethod=method.trim().toLowerCase();
+  if(!['tunai','qris'].includes(normalizedMethod))return alert('Metode pembayaran harus tunai atau qris.');
+  const timestamp=new Date().toISOString(),time=new Date().toLocaleTimeString('id-ID');
+  openDebts.forEach(d=>{const amount=Math.max(0,Number(d.outstanding)||0);d.paid=(Number(d.paid)||0)+amount;d.outstanding=0;d.payments=Array.isArray(d.payments)?d.payments:[];d.payments.push({id:id(),kind:'fullSettlement',debtId:d.id,transactionId:d.transactionId||null,transactionNumber:d.transactionNumber||null,date:today(),time,amount,method:normalizedMethod});d.syncUpdatedAt=timestamp;});
+  try{await saveDB();renderCustomers();alert('Semua hutang '+customer.name+' berhasil dilunasi. Total pembayaran: '+rupiah(total));}
+  catch(e){alert(e.code==='local-save-failed'?'Pelunasan gagal disimpan di perangkat. Periksa ruang penyimpanan.':'Pelunasan tersimpan di perangkat, tetapi sinkronisasi cloud belum berhasil.');}
 }
 async function recordDebtPayment(debtId){
   const d=db.debts.find(x=>x.id===debtId);if(!d)return;
@@ -933,7 +948,7 @@ function digitalAccountLabel(key){return key==='dana'?'DANA Bisnis':'SeaBank'}
 function digitalBalances(){
   const ledger=ensureDigitalWallet().ledger;
   const balances={dana:0,seabank:0};
-  ledger.forEach(x=>{const amount=Math.max(0,Number(x.amount)||0);if(x.to&&balances[x.to]!==undefined)balances[x.to]+=amount;if(x.from&&balances[x.from]!==undefined)balances[x.from]-=amount;});
+  ledger.forEach(x=>{const amount=Math.max(0,Number(x.amount)||0);if(x.to&&balances[x.to]!==undefined)balances[x.to]+=amount;if(x.from&&balances[x.from]!==undefined)balances[x.from]-=amount;if(x.adminType==='internal'&&x.adminAccount&&balances[x.adminAccount]!==undefined)balances[x.adminAccount]+=Math.max(0,Number(x.adminAmount)||0);});
   return balances;
 }
 function renderDigitalWallet(){
@@ -943,13 +958,14 @@ function renderDigitalWallet(){
   const sum=(type,account)=>ledger.filter(x=>x.type===type&&((x.to===account)||(x.from===account))).reduce((a,x)=>a+(Number(x.amount)||0),0);
   $('digitalFlowSummary').innerHTML=`<div class="digital-flow-item"><span>QRIS masuk DANA Bisnis</span><b class="digital-in">${rupiah(sum('qris_in','dana'))}</b></div><div class="digital-flow-item"><span>Transfer ke SeaBank</span><b>${rupiah(ledger.filter(x=>x.type==='transfer'&&x.from==='dana').reduce((a,x)=>a+(Number(x.amount)||0),0))}</b></div><div class="digital-flow-item"><span>Top up e-wallet</span><b>${rupiah(sum('topup_ewallet','dana'))}</b></div><div class="digital-flow-item"><span>Transaksi dari SeaBank</span><b>${rupiah(sum('bank_payment','seabank'))}</b></div>`;
   $('digitalLedgerCount').textContent=ledger.length+' aktivitas';
-  $('digitalLedgerTable').innerHTML=ledger.length?`<table><thead><tr><th>Tanggal</th><th>Aktivitas</th><th>Akun</th><th>Nominal</th><th>Catatan</th></tr></thead><tbody>${ledger.map(x=>{let label=x.type==='qris_in'?'Penerimaan QRIS':x.type==='transfer'?'Transfer antar akun':x.type==='topup_ewallet'?'Top up e-wallet':x.type==='bank_payment'?'Transaksi bank':'Saldo awal / penambahan';let account=x.from&&x.to?digitalAccountLabel(x.from)+' → '+digitalAccountLabel(x.to):x.to?'Masuk '+digitalAccountLabel(x.to):'Keluar '+digitalAccountLabel(x.from);let incoming=!!x.to;return `<tr><td>${esc(x.date||'-')}<br><span class="muted">${esc(x.time||'')}</span></td><td><b>${label}</b></td><td>${account}</td><td class="${incoming?'digital-in':'digital-out'}">${incoming?'+':'−'}${rupiah(x.amount)}</td><td>${esc(x.note||'-')}</td></tr>`}).join('')}</tbody></table>`:'<div class="empty">Belum ada mutasi saldo digital. Pembayaran QRIS berikutnya akan otomatis tercatat di DANA Bisnis.</div>';
+  $('digitalLedgerTable').innerHTML=ledger.length?`<table><thead><tr><th>Tanggal</th><th>Aktivitas</th><th>Akun</th><th>Nominal transaksi</th><th>Admin</th><th>Catatan</th></tr></thead><tbody>${ledger.map(x=>{let label=x.type==='qris_in'?'Penerimaan QRIS':x.type==='transfer'?'Transfer antar akun':x.type==='topup_ewallet'?'Top up e-wallet':x.type==='bank_payment'?'Transaksi bank':'Saldo awal / penambahan';let account=x.from&&x.to?digitalAccountLabel(x.from)+' → '+digitalAccountLabel(x.to):x.to?'Masuk '+digitalAccountLabel(x.to):'Keluar '+digitalAccountLabel(x.from);let incoming=!!x.to;return `<tr><td>${esc(x.date||'-')}<br><span class="muted">${esc(x.time||'')}</span></td><td><b>${label}</b></td><td>${account}</td><td class="${incoming?'digital-in':'digital-out'}">${incoming?'+':'−'}${rupiah(x.amount)}</td><td>${Number(x.adminAmount)>0?rupiah(x.adminAmount)+'<br><span class="muted">'+(x.adminType==='internal'?'Masuk '+digitalAccountLabel(x.adminAccount):'Masuk kasir')+'</span>':'-'}</td><td>${esc(x.note||'-')}</td></tr>`}).join('')}</tbody></table>`:'<div class="empty">Belum ada mutasi saldo digital. Pembayaran QRIS berikutnya akan otomatis tercatat di DANA Bisnis.</div>';
 }
 function updateDigitalActionFields(){
   const action=$('digitalAction').value;
   $('digitalFromField').style.display=action==='transfer'?'block':'none';
   $('digitalToField').style.display=action==='transfer'?'block':'none';
   $('digitalOpeningAccountField').style.display=action==='opening'?'block':'none';
+  $('digitalAdminFields').style.display=['topup_ewallet','bank_payment'].includes(action)?'block':'none';
   if(action==='topup_ewallet')$('digitalSaveBtn').textContent='Catat Top up e-wallet';
   else if(action==='bank_payment')$('digitalSaveBtn').textContent='Catat Transaksi Bank';
   else if(action==='opening')$('digitalSaveBtn').textContent='Simpan Penambahan Saldo';
@@ -958,18 +974,25 @@ function updateDigitalActionFields(){
 async function saveDigitalActivity(){
   const action=$('digitalAction').value,amount=Math.floor(Number($('digitalAmount').value)||0),note=$('digitalNote').value.trim();
   if(!Number.isSafeInteger(amount)||amount<=0)return alert('Masukkan nominal lebih dari Rp0.');
+  const hasAdmin=['topup_ewallet','bank_payment'].includes(action),adminAmount=hasAdmin?Math.floor(Number($('digitalAdminAmount').value)||0):0,adminType=hasAdmin?$('digitalAdminType').value:null;
+  if(!Number.isSafeInteger(adminAmount)||adminAmount<0)return alert('Nominal admin harus nol atau lebih.');
   let entry={id:id(),amount,date:today(),time:new Date().toLocaleTimeString('id-ID'),note,syncUpdatedAt:new Date().toISOString()};
   if(action==='transfer'){
     const from=$('digitalFrom').value,to=$('digitalTo').value;
     if(from===to)return alert('Akun sumber dan tujuan harus berbeda.');
     entry={...entry,type:'transfer',from,to};
-  }else if(action==='topup_ewallet')entry={...entry,type:'topup_ewallet',from:'dana'};
-  else if(action==='bank_payment')entry={...entry,type:'bank_payment',from:'seabank'};
+  }else if(action==='topup_ewallet')entry={...entry,type:'topup_ewallet',from:'dana',adminAmount,adminType,adminAccount:'dana'};
+  else if(action==='bank_payment')entry={...entry,type:'bank_payment',from:'seabank',adminAmount,adminType,adminAccount:'seabank'};
   else entry={...entry,type:'opening',to:$('digitalOpeningAccount').value};
   const balances=digitalBalances();
   if(entry.from&&balances[entry.from]<amount)return alert('Saldo '+digitalAccountLabel(entry.from)+' tidak mencukupi. Saldo tersedia: '+rupiah(balances[entry.from]));
-  const wallet=ensureDigitalWallet();wallet.ledger.push(entry);db.settings.syncUpdatedAt=new Date().toISOString();
-  try{await saveDB();$('digitalAmount').value='';$('digitalNote').value='';renderDigitalWallet();alert('Aktivitas saldo digital berhasil disimpan.');}
+  const wallet=ensureDigitalWallet();wallet.ledger.push(entry);
+  if(hasAdmin&&adminAmount>0&&adminType==='external'){
+    db.incomes=db.incomes||[];
+    db.incomes.push({id:id(),date:today(),category:'Admin transaksi saldo digital',amount:adminAmount,method:'tunai',note:'Admin luar • '+(action==='topup_ewallet'?'Top up e-wallet DANA':'Transaksi / pembayaran SeaBank')+(note?' • '+note:''),updatedAt:new Date().toISOString(),syncUpdatedAt:new Date().toISOString(),digitalWalletEntryId:entry.id});
+  }
+  db.settings.syncUpdatedAt=new Date().toISOString();
+  try{await saveDB();$('digitalAmount').value='';if($('digitalAdminAmount'))$('digitalAdminAmount').value='0';$('digitalNote').value='';renderDigitalWallet();alert('Aktivitas saldo digital berhasil disimpan.');}
   catch(error){alert('Gagal menyimpan aktivitas. Periksa status penyimpanan dan cloud.');console.error(error);}
 }
 
