@@ -265,7 +265,7 @@ nav button[data-page="saldoDigital"]{--tab:#0e7490;--tabbg:#ecfeff}
 <input type="hidden" id="expenseId"><div class="field"><label>Tanggal *</label><input type="date" id="expenseDate"></div><div class="field"><label>Kategori *</label><select id="expenseCategory"><option value="">Pilih kategori</option><option>Pembelian kebutuhan toko</option><option>Listrik dan air</option><option>Transportasi</option><option>Gaji</option><option>Perawatan toko</option><option>Pengeluaran lainnya</option></select></div><div class="field"><label>Nominal (Rp) *</label><input type="number" min="1" id="expenseAmount" placeholder="0"></div><div class="field"><label>Metode pembayaran *</label><select id="expenseMethod"><option value="">Pilih metode</option><option value="tunai">Tunai</option><option value="qris">QRIS</option></select></div><div class="field"><label>Keterangan</label><textarea id="expenseNote" rows="2"></textarea></div><div class="actions"><button id="expenseSaveBtn" onclick="saveExpense()">Simpan Pengeluaran</button><button id="expenseCancelBtn" class="secondary" style="display:none" onclick="resetExpenseForm()">Batal</button></div>
 <div class="toolbar" style="margin-top:12px"><input type="date" id="expenseFilterFrom" onchange="renderExpenses()"><input type="date" id="expenseFilterTo" onchange="renderExpenses()"><button class="secondary" onclick="exportCSV('expenses')">Ekspor CSV</button></div><div class="tablewrap" id="expenseTable"></div></div>
 </div>
-<div class="panel" style="margin-top:16px"><div class="topline"><div><h2 style="margin:0">Saldo Tabungan / Simpanan</h2><div class="muted">Pencatatan terpisah; tidak mengubah saldo kasir, DANA, atau SeaBank.</div></div><span class="pill" id="savingsBalance">Rp0</span></div>
+<div class="panel" style="margin-top:16px"><div class="topline"><div><h2 style="margin:0">Saldo Tabungan / Simpanan</h2><div class="muted">Setoran otomatis saat tutup kasir: uang tunai tersedia dikurangi saldo kasir yang dipertahankan. Pendapatan QRIS dan admin dalam yang masuk saldo digital tidak dihitung sebagai uang kasir.</div></div><span class="pill" id="savingsBalance">Rp0</span></div>
 <div class="cards" style="margin-top:12px"><div class="card" style="border-top:4px solid #059669"><div class="metric-label">Total pemasukan tabungan</div><div class="metric" id="savingsInTotal">Rp0</div></div><div class="card" style="border-top:4px solid #dc2626"><div class="metric-label">Total pengeluaran tabungan</div><div class="metric" id="savingsOutTotal">Rp0</div></div><div class="card" style="border-top:4px solid #2563eb"><div class="metric-label">Saldo tabungan saat ini</div><div class="metric" id="savingsCurrent">Rp0</div></div></div>
 <input type="hidden" id="savingsId"><div class="grid2"><div class="field"><label>Tanggal *</label><input type="date" id="savingsDate"></div><div class="field"><label>Jenis transaksi *</label><select id="savingsType"><option value="">Pilih jenis</option><option value="in">Pemasukan tabungan</option><option value="out">Pengeluaran tabungan</option></select></div><div class="field"><label>Kategori *</label><input id="savingsCategory" placeholder="Contoh: Setoran, penarikan, kebutuhan"></div><div class="field"><label>Nominal (Rp) *</label><input type="number" min="1" step="1" id="savingsAmount" placeholder="0"></div></div><div class="field"><label>Keterangan</label><textarea id="savingsNote" rows="2" placeholder="Catatan transaksi tabungan"></textarea></div><div class="actions"><button id="savingsSaveBtn" onclick="saveSavings()">Simpan Transaksi Tabungan</button><button id="savingsCancelBtn" class="secondary" style="display:none" onclick="resetSavingsForm()">Batal</button></div>
 <div class="toolbar" style="margin-top:12px"><input type="date" id="savingsFilterFrom" onchange="renderSavings()"><input type="date" id="savingsFilterTo" onchange="renderSavings()"></div><div class="tablewrap" id="savingsTable"></div></div>
@@ -916,10 +916,11 @@ async function saveSavings(){
   catch(error){console.error(error);alert(error.code==='local-save-failed'?'Transaksi gagal disimpan di perangkat.':'Transaksi tersimpan lokal, tetapi sinkronisasi cloud perlu diperiksa.');}
 }
 function editSavings(savingsId){
-  const item=(db.settings.savingsLedger||[]).find(x=>x.id===savingsId);if(!item)return;
+  const item=(db.settings.savingsLedger||[]).find(x=>x.id===savingsId);if(!item)return;if(item.source==='cash_session')return alert('Setoran otomatis hanya dapat berubah melalui koreksi penutupan kasir.');
   $('savingsId').value=item.id;$('savingsDate').value=item.date;$('savingsType').value=item.type;$('savingsCategory').value=item.category;$('savingsAmount').value=item.amount;$('savingsNote').value=item.note||'';$('savingsSaveBtn').textContent='Simpan Perubahan';$('savingsCancelBtn').style.display='inline-block';
 }
 async function deleteSavings(savingsId){
+  const target=(db.settings.savingsLedger||[]).find(x=>x.id===savingsId);if(target?.source==='cash_session')return alert('Setoran otomatis hanya dapat berubah melalui koreksi penutupan kasir.');
   if(!confirm('Hapus transaksi tabungan ini?'))return;
   const previous=JSON.stringify(db);
   db.settings={...db.settings,savingsLedger:(db.settings.savingsLedger||[]).filter(x=>x.id!==savingsId),syncUpdatedAt:new Date().toISOString()};
@@ -936,7 +937,7 @@ function renderSavings(){
   $('savingsBalance').textContent=rupiah(balance);$('savingsInTotal').textContent=rupiah(totalIn);$('savingsOutTotal').textContent=rupiah(totalOut);$('savingsCurrent').textContent=rupiah(balance);
   const from=$('savingsFilterFrom').value||'0000-00-00',to=$('savingsFilterTo').value||'9999-99-99';
   const rows=ledger.filter(x=>x.date>=from&&x.date<=to).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
-  $('savingsTable').innerHTML=rows.length?`<table><thead><tr><th>Tanggal</th><th>Jenis</th><th>Kategori</th><th>Nominal</th><th>Keterangan</th><th>Aksi</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(formatIndoDate(x.date))}</td><td><span class="pill">${x.type==='in'?'Pemasukan':'Pengeluaran'}</span></td><td>${esc(x.category)}</td><td><b>${x.type==='in'?'+':'−'}${rupiah(x.amount)}</b></td><td>${esc(x.note||'-')}</td><td><div class="actions"><button class="small secondary" onclick="editSavings('${esc(x.id)}')">Edit</button><button class="small danger" onclick="deleteSavings('${esc(x.id)}')">Hapus</button></div></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Belum ada transaksi tabungan</div>';
+  $('savingsTable').innerHTML=rows.length?`<table><thead><tr><th>Tanggal</th><th>Jenis</th><th>Kategori</th><th>Nominal</th><th>Keterangan</th><th>Aksi</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(formatIndoDate(x.date))}</td><td><span class="pill">${x.type==='in'?'Pemasukan':'Pengeluaran'}</span></td><td>${esc(x.category)}</td><td><b>${x.type==='in'?'+':'−'}${rupiah(x.amount)}</b></td><td>${esc(x.note||'-')}</td><td>${x.source==='cash_session'?'<span class="muted">Otomatis</span>':`<div class="actions"><button class="small secondary" onclick="editSavings('${esc(x.id)}')">Edit</button><button class="small danger" onclick="deleteSavings('${esc(x.id)}')">Hapus</button></div>`}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Belum ada transaksi tabungan</div>';
 }
 
 function cashMovementForDate(date){
@@ -976,17 +977,36 @@ function renderCashSessionTotals(){
   $('cashVariance').textContent=variance<0?'-'+rupiah(Math.abs(variance)):variance>0?'+'+rupiah(variance):rupiah(0);
   $('cashVariance').style.color=variance===0?'#15803d':'#b91c1c';
 }
+function syncAutomaticSavingsFromCashSession(date,opening,closing,movement,updatedAt){
+  const ledger=Array.isArray(db.settings.savingsLedger)?db.settings.savingsLedger:[];
+  const sourceId='auto-cash-close-'+date;
+  const existingIndex=ledger.findIndex(x=>x.id===sourceId&&x.source==='cash_session');
+  // Uang yang dapat disisihkan = saldo kasir seharusnya sebelum tutup - uang fisik yang dipertahankan.
+  // Opening float tetap diperhitungkan, sehingga tidak ikut dihitung sebagai pendapatan baru.
+  const expected=opening+movement.cashIn-movement.cashOut;
+  const savingsAmount=Math.max(0,Math.round(expected-closing));
+  if(closing===null||savingsAmount<=0){
+    if(existingIndex>=0)ledger.splice(existingIndex,1);
+  }else{
+    const item={id:sourceId,date,type:'in',category:'Setoran otomatis tutup kasir',amount:savingsAmount,note:'Otomatis dari penutupan kasir. Saldo seharusnya '+rupiah(expected)+' dikurangi saldo kasir dipertahankan '+rupiah(closing)+'.',source:'cash_session',sourceDate:date,updatedAt};
+    if(existingIndex>=0)ledger[existingIndex]=item;else ledger.push(item);
+  }
+  db.settings.savingsLedger=ledger;
+}
 async function saveCashSession(){
   const date=$('cashSessionDate').value,opening=Number($('cashOpening').value),closingRaw=$('cashClosing').value;
   if(!date)return alert('Tanggal saldo kasir wajib dipilih.');
   if(!Number.isFinite(opening)||opening<0||!Number.isInteger(opening))return alert('Saldo awal harus berupa angka bulat nol atau lebih.');
   const closing=closingRaw===''?null:Number(closingRaw);
   if(closing!==null&&(!Number.isFinite(closing)||closing<0||!Number.isInteger(closing)))return alert('Saldo akhir harus berupa angka bulat nol atau lebih.');
-  const existing=db.cashSessions.find(x=>x.date===date),session={...(existing||{}),id:date,date,opening,closing,syncUpdatedAt:new Date().toISOString()};
+  const existing=db.cashSessions.find(x=>x.date===date),updatedAt=new Date().toISOString();
+  const movement=cashMovementForDate(date);
+  const session={...(existing||{}),id:date,date,opening,closing,syncUpdatedAt:updatedAt};
   if(existing)Object.assign(existing,session);else db.cashSessions.push(session);
-  db.settings.syncUpdatedAt=session.syncUpdatedAt;
-  try{await saveDB();alert('Saldo kasir berhasil disimpan.');}
-  catch(error){console.error('Gagal menyinkronkan saldo kasir:',error);alert('Saldo kasir tersimpan di perangkat ini, tetapi sinkronisasi cloud gagal.');}
+  syncAutomaticSavingsFromCashSession(date,opening,closing,movement,updatedAt);
+  db.settings.syncUpdatedAt=updatedAt;
+  try{await saveDB();renderSavings();const expected=opening+movement.cashIn-movement.cashOut;const saved=closing===null?0:Math.max(0,Math.round(expected-closing));alert(closing===null?'Saldo kasir berhasil disimpan. Setoran tabungan otomatis belum dibuat karena saldo akhir aktual belum diisi.':'Saldo kasir berhasil disimpan. Setoran otomatis ke tabungan: '+rupiah(saved)+'.');}
+  catch(error){console.error('Gagal menyinkronkan saldo kasir:',error);alert('Saldo kasir dan setoran tabungan tersimpan di perangkat ini, tetapi sinkronisasi cloud gagal.');}
 }
 function formatIndoDate(date){
   if(!date)return '-';const d=new Date(date+'T00:00:00');return Number.isNaN(d.getTime())?date:d.toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'});
