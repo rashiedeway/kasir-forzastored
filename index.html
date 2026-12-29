@@ -254,8 +254,8 @@ nav button[data-page="saldoDigital"]{--tab:#0e7490;--tabbg:#ecfeff}
 <div class="panel"><h2>Ringkasan Keuangan</h2><div class="toolbar"><label class="field" style="flex:1">Dari tanggal<input type="date" id="financeFrom" onchange="renderFinance()"></label><label class="field" style="flex:1">Sampai tanggal<input type="date" id="financeTo" onchange="renderFinance()"></label></div>
 <div class="cards"><div class="card" style="border-top:4px solid #2563eb"><div class="metric-label">Pendapatan penjualan</div><div class="metric" id="fSales">Rp0</div></div><div class="card" style="border-top:4px solid #059669"><div class="metric-label">Pendapatan lain</div><div class="metric" id="fOtherIncome">Rp0</div></div><div class="card" style="border-top:4px solid #dc2626"><div class="metric-label">Total pengeluaran</div><div class="metric" id="fExpenses">Rp0</div></div><div class="card" style="border-top:4px solid #7c2d12"><div class="metric-label">Total pemasukan</div><div class="metric" id="fIncome">Rp0</div></div><div class="card" style="border-top:4px solid #64748b"><div class="metric-label">Selisih pemasukan dan pengeluaran</div><div class="metric" id="fBalance">Rp0</div></div><div class="card" style="border-top:4px solid #16a34a"><div class="metric-label">Tunai diterima</div><div class="metric" id="fCash">Rp0</div></div><div class="card" style="border-top:4px solid #7c3aed"><div class="metric-label">QRIS diterima</div><div class="metric" id="fQris">Rp0</div></div><div class="card" style="border-top:4px solid #ea580c"><div class="metric-label">Tunai dibayar</div><div class="metric" id="fCashOut">Rp0</div></div><div class="card" style="border-top:4px solid #9333ea"><div class="metric-label">QRIS dibayar</div><div class="metric" id="fQrisOut">Rp0</div></div></div></div>
 <div class="panel"><div class="topline" style="margin-bottom:10px"><div><h2 style="margin:0">Saldo Kasir Harian</h2><div class="muted">Catat uang awal dan uang fisik saat tutup kasir</div></div><input id="cashSessionDate" type="date" onchange="renderCashSession()" style="max-width:180px;padding:9px;border:1px solid #d8e1d9;border-radius:9px"></div>
-<div class="cash-session-grid"><div class="field"><label>Saldo awal kas (Rp)</label><input id="cashOpening" type="number" min="0" step="1" value="0" oninput="renderCashSessionTotals()"></div><div class="field"><label>Saldo akhir aktual saat tutup (Rp)</label><input id="cashClosing" type="number" min="0" step="1" placeholder="Isi saat kasir tutup" oninput="renderCashSessionTotals()"></div></div>
-<div class="cash-session-grid"><div class="cash-result"><span class="metric-label">Saldo akhir seharusnya</span><strong id="cashExpected">Rp0</strong><span class="muted" style="font-size:12px">Saldo awal + tunai masuk − pengeluaran tunai</span></div><div class="cash-result"><span class="metric-label">Selisih kas aktual</span><strong id="cashVariance">Belum dihitung</strong><span class="muted" style="font-size:12px">Saldo akhir aktual dibanding saldo seharusnya</span></div></div>
+<div class="cash-session-grid"><div class="field"><label>Saldo awal kas (Rp)</label><input id="cashOpening" type="number" min="0" step="1" value="0" oninput="renderCashSessionTotals()"></div><div class="field"><label>Uang fisik sebelum setoran (Rp)</label><input id="cashClosing" type="number" min="0" step="1" placeholder="Hitung seluruh uang tunai" oninput="renderCashSessionTotals()"></div><div class="field"><label>Modal kasir yang dipertahankan (Rp)</label><input id="cashRetained" type="number" min="0" step="1" value="0" oninput="renderCashSessionTotals()"><small class="muted">Uang yang tetap disimpan untuk operasional berikutnya.</small></div></div>
+<div class="cash-session-grid"><div class="cash-result"><span class="metric-label">Saldo akhir seharusnya</span><strong id="cashExpected">Rp0</strong><span class="muted" style="font-size:12px">Saldo awal + tunai masuk − pengeluaran tunai</span></div><div class="cash-result"><span class="metric-label">Selisih kas aktual</span><strong id="cashVariance">Belum dihitung</strong><span class="muted" style="font-size:12px">Saldo akhir aktual dibanding saldo seharusnya</span></div><div class="cash-result"><span class="metric-label">Perkiraan setoran tabungan</span><strong id="cashSavingsPreview">Belum dihitung</strong><span class="muted" style="font-size:12px">Uang fisik dikurangi modal yang dipertahankan</span></div></div>
 <button style="margin-top:12px" onclick="saveCashSession()">Simpan Saldo Kasir</button></div>
 <div class="grid2">
 <div class="panel"><h2>Pendapatan lain</h2>
@@ -979,46 +979,48 @@ function renderCashSession(){
   const date=$('cashSessionDate').value||today(),session=db.cashSessions.find(x=>x.date===date);
   $('cashOpening').value=session?.opening??0;
   $('cashClosing').value=session?.closing??'';
+  $('cashRetained').value=session?.retained??0;
   renderCashSessionTotals();
 }
 function renderCashSessionTotals(){
   const date=$('cashSessionDate').value||today(),opening=Math.max(0,Number($('cashOpening').value)||0),movement=cashMovementForDate(date);
-  const expected=opening+movement.cashIn-movement.cashOut,closingValue=$('cashClosing').value;
+  const expected=opening+movement.cashIn-movement.cashOut,closingValue=$('cashClosing').value,retained=Math.max(0,Number($('cashRetained').value)||0);
   $('cashExpected').textContent=rupiah(expected);
-  if(closingValue===''){$('cashVariance').textContent='Belum dihitung';$('cashVariance').style.color='';return}
-  const variance=Number(closingValue)-expected;
+  if(closingValue===''){$('cashVariance').textContent='Belum dihitung';$('cashVariance').style.color='';$('cashSavingsPreview').textContent='Belum dihitung';return}
+  const closing=Math.max(0,Number(closingValue)||0),variance=closing-expected,savings=Math.max(0,Math.round(closing-retained));
   $('cashVariance').textContent=variance<0?'-'+rupiah(Math.abs(variance)):variance>0?'+'+rupiah(variance):rupiah(0);
   $('cashVariance').style.color=variance===0?'#15803d':'#b91c1c';
+  $('cashSavingsPreview').textContent=rupiah(savings);
 }
-function syncAutomaticSavingsFromCashSession(date,opening,closing,movement,updatedAt){
+function syncAutomaticSavingsFromCashSession(date,opening,closing,retained,movement,updatedAt){
   const ledger=Array.isArray(db.settings.savingsLedger)?db.settings.savingsLedger:[];
   const sourceId='auto-cash-close-'+date;
   const existingIndex=ledger.findIndex(x=>x.id===sourceId&&x.source==='cash_session');
-  // Uang yang dapat disisihkan = saldo kasir seharusnya sebelum tutup - uang fisik yang dipertahankan.
-  // Opening float tetap diperhitungkan, sehingga tidak ikut dihitung sebagai pendapatan baru.
-  const expected=opening+movement.cashIn-movement.cashOut;
-  const savingsAmount=Math.max(0,Math.round(expected-closing));
+  // Setoran berasal dari uang fisik yang benar-benar dihitung, setelah menyisihkan modal kasir.
+  const savingsAmount=closing===null?0:Math.max(0,Math.round(closing-retained));
   if(closing===null||savingsAmount<=0){
     if(existingIndex>=0)ledger.splice(existingIndex,1);
   }else{
-    const item={id:sourceId,date,type:'in',category:'Setoran otomatis tutup kasir',amount:savingsAmount,note:'Otomatis dari penutupan kasir. Saldo seharusnya '+rupiah(expected)+' dikurangi saldo kasir dipertahankan '+rupiah(closing)+'.',source:'cash_session',sourceDate:date,updatedAt};
+    const item={id:sourceId,date,type:'in',category:'Setoran otomatis tutup kasir',amount:savingsAmount,note:'Otomatis dari penutupan kasir. Uang fisik sebelum setoran '+rupiah(closing)+' dikurangi modal kasir yang dipertahankan '+rupiah(retained)+'.',source:'cash_session',sourceDate:date,updatedAt};
     if(existingIndex>=0)ledger[existingIndex]=item;else ledger.push(item);
   }
   db.settings.savingsLedger=ledger;
 }
 async function saveCashSession(){
-  const date=$('cashSessionDate').value,opening=Number($('cashOpening').value),closingRaw=$('cashClosing').value;
+  const date=$('cashSessionDate').value,opening=Number($('cashOpening').value),closingRaw=$('cashClosing').value,retained=Number($('cashRetained').value);
   if(!date)return alert('Tanggal saldo kasir wajib dipilih.');
   if(!Number.isFinite(opening)||opening<0||!Number.isInteger(opening))return alert('Saldo awal harus berupa angka bulat nol atau lebih.');
   const closing=closingRaw===''?null:Number(closingRaw);
   if(closing!==null&&(!Number.isFinite(closing)||closing<0||!Number.isInteger(closing)))return alert('Saldo akhir harus berupa angka bulat nol atau lebih.');
+  if(!Number.isFinite(retained)||retained<0||!Number.isInteger(retained))return alert('Modal kasir yang dipertahankan harus berupa angka bulat nol atau lebih.');
+  if(closing!==null&&retained>closing)return alert('Modal kasir yang dipertahankan tidak boleh lebih besar dari uang fisik sebelum setoran.');
   const existing=db.cashSessions.find(x=>x.date===date),updatedAt=new Date().toISOString();
   const movement=cashMovementForDate(date);
-  const session={...(existing||{}),id:date,date,opening,closing,syncUpdatedAt:updatedAt};
+  const session={...(existing||{}),id:date,date,opening,closing,retained,syncUpdatedAt:updatedAt};
   if(existing)Object.assign(existing,session);else db.cashSessions.push(session);
-  syncAutomaticSavingsFromCashSession(date,opening,closing,movement,updatedAt);
+  syncAutomaticSavingsFromCashSession(date,opening,closing,retained,movement,updatedAt);
   db.settings.syncUpdatedAt=updatedAt;
-  try{await saveDB();renderSavings();const expected=opening+movement.cashIn-movement.cashOut;const saved=closing===null?0:Math.max(0,Math.round(expected-closing));alert(closing===null?'Saldo kasir berhasil disimpan. Setoran tabungan otomatis belum dibuat karena saldo akhir aktual belum diisi.':'Saldo kasir berhasil disimpan. Setoran otomatis ke tabungan: '+rupiah(saved)+'.');}
+  try{await saveDB();renderSavings();const saved=closing===null?0:Math.max(0,Math.round(closing-retained));alert(closing===null?'Saldo kasir berhasil disimpan. Setoran tabungan otomatis belum dibuat karena saldo akhir aktual belum diisi.':'Saldo kasir berhasil disimpan. Setoran otomatis ke tabungan: '+rupiah(saved)+'.');}
   catch(error){console.error('Gagal menyinkronkan saldo kasir:',error);alert('Saldo kasir dan setoran tabungan tersimpan di perangkat ini, tetapi sinkronisasi cloud gagal.');}
 }
 function formatIndoDate(date){
