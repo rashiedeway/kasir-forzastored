@@ -265,6 +265,10 @@ nav button[data-page="saldoDigital"]{--tab:#0e7490;--tabbg:#ecfeff}
 <input type="hidden" id="expenseId"><div class="field"><label>Tanggal *</label><input type="date" id="expenseDate"></div><div class="field"><label>Kategori *</label><select id="expenseCategory"><option value="">Pilih kategori</option><option>Pembelian kebutuhan toko</option><option>Listrik dan air</option><option>Transportasi</option><option>Gaji</option><option>Perawatan toko</option><option>Pengeluaran lainnya</option></select></div><div class="field"><label>Nominal (Rp) *</label><input type="number" min="1" id="expenseAmount" placeholder="0"></div><div class="field"><label>Metode pembayaran *</label><select id="expenseMethod"><option value="">Pilih metode</option><option value="tunai">Tunai</option><option value="qris">QRIS</option></select></div><div class="field"><label>Keterangan</label><textarea id="expenseNote" rows="2"></textarea></div><div class="actions"><button id="expenseSaveBtn" onclick="saveExpense()">Simpan Pengeluaran</button><button id="expenseCancelBtn" class="secondary" style="display:none" onclick="resetExpenseForm()">Batal</button></div>
 <div class="toolbar" style="margin-top:12px"><input type="date" id="expenseFilterFrom" onchange="renderExpenses()"><input type="date" id="expenseFilterTo" onchange="renderExpenses()"><button class="secondary" onclick="exportCSV('expenses')">Ekspor CSV</button></div><div class="tablewrap" id="expenseTable"></div></div>
 </div>
+<div class="panel" style="margin-top:16px"><div class="topline"><div><h2 style="margin:0">Saldo Tabungan / Simpanan</h2><div class="muted">Pencatatan terpisah; tidak mengubah saldo kasir, DANA, atau SeaBank.</div></div><span class="pill" id="savingsBalance">Rp0</span></div>
+<div class="cards" style="margin-top:12px"><div class="card" style="border-top:4px solid #059669"><div class="metric-label">Total pemasukan tabungan</div><div class="metric" id="savingsInTotal">Rp0</div></div><div class="card" style="border-top:4px solid #dc2626"><div class="metric-label">Total pengeluaran tabungan</div><div class="metric" id="savingsOutTotal">Rp0</div></div><div class="card" style="border-top:4px solid #2563eb"><div class="metric-label">Saldo tabungan saat ini</div><div class="metric" id="savingsCurrent">Rp0</div></div></div>
+<input type="hidden" id="savingsId"><div class="grid2"><div class="field"><label>Tanggal *</label><input type="date" id="savingsDate"></div><div class="field"><label>Jenis transaksi *</label><select id="savingsType"><option value="">Pilih jenis</option><option value="in">Pemasukan tabungan</option><option value="out">Pengeluaran tabungan</option></select></div><div class="field"><label>Kategori *</label><input id="savingsCategory" placeholder="Contoh: Setoran, penarikan, kebutuhan"></div><div class="field"><label>Nominal (Rp) *</label><input type="number" min="1" step="1" id="savingsAmount" placeholder="0"></div></div><div class="field"><label>Keterangan</label><textarea id="savingsNote" rows="2" placeholder="Catatan transaksi tabungan"></textarea></div><div class="actions"><button id="savingsSaveBtn" onclick="saveSavings()">Simpan Transaksi Tabungan</button><button id="savingsCancelBtn" class="secondary" style="display:none" onclick="resetSavingsForm()">Batal</button></div>
+<div class="toolbar" style="margin-top:12px"><input type="date" id="savingsFilterFrom" onchange="renderSavings()"><input type="date" id="savingsFilterTo" onchange="renderSavings()"></div><div class="tablewrap" id="savingsTable"></div></div>
 </section>
 <section id="pengaturan" class="page">
 <div class="topline"><div><h1>Pengaturan Toko</h1><div class="muted">Identitas toko dan pencadangan data</div></div></div>
@@ -352,13 +356,14 @@ db.tombstones=(db.tombstones&&typeof db.tombstones==='object')&&!Array.isArray(d
 db.settings={...{name:'Toko Sembako',address:'',phone:'',paperWidth:'58',autoPrint:'yes'},...(db.settings||{})};
 db.settings.digitalWallet=db.settings.digitalWallet&&typeof db.settings.digitalWallet==='object'?db.settings.digitalWallet:{ledger:[]};
 db.settings.digitalWallet.ledger=Array.isArray(db.settings.digitalWallet.ledger)?db.settings.digitalWallet.ledger:[];
+db.settings.savingsLedger=Array.isArray(db.settings.savingsLedger)?db.settings.savingsLedger:[];
 db.products=(db.products||[]).map(p=>{
   const hadLegacyStringVariants=Array.isArray(p.variants)&&p.variants.some(v=>typeof v==='string');
   const variants=Array.isArray(p.variants)?p.variants.map((v,i)=>typeof v==='string'?{id:'v_'+id(),name:v,code:(p.code||'VAR')+'-'+String(i+1).padStart(2,'0'),cost:Number(p.cost)||0,price:Number(p.price)||0,stock:0,min:0}:({...v,id:v.id||'v_'+id(),name:v.name||v.label||'Varian '+(i+1),code:v.code||((p.code||'VAR')+'-'+String(i+1).padStart(2,'0')),cost:Number(v.cost??p.cost)||0,price:Number(v.price??p.price)||0,stock:Math.max(0,Number(v.stock)||0),min:Math.max(0,Number(v.min)||0)})): [];
   return {...p,prices:Array.isArray(p.prices)?p.prices:[],variants,legacyStock:p.legacyStock??(hadLegacyStringVariants?(Number(p.stock)||0):0),stock:hadLegacyStringVariants?0:(Number(p.stock)||0)};
 });
 lastVerifiedLocalSnapshot=JSON.stringify(db);
-function seed(){return {products:[],transactions:[],stockLogs:[],customers:[],debts:[],incomes:[],expenses:[],cashSessions:[],tombstones:{},settings:{name:'Toko Sembako',address:'',phone:'',paperWidth:'58',autoPrint:'yes',digitalWallet:{ledger:[]}}}}
+function seed(){return {products:[],transactions:[],stockLogs:[],customers:[],debts:[],incomes:[],expenses:[],cashSessions:[],tombstones:{},settings:{name:'Toko Sembako',address:'',phone:'',paperWidth:'58',autoPrint:'yes',digitalWallet:{ledger:[]},savingsLedger:[]}}}
 function loadDB(){try{return JSON.parse(localStorage.getItem(KEY))||seed()}catch{return seed()}}
 function persistLocalDB(){
   let serialized;
@@ -893,6 +898,47 @@ function renderExpenses(){
   const rows=db.expenses.filter(x=>x.date>=from&&x.date<=to).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   $('expenseTable').innerHTML=rows.length?`<table><thead><tr><th>Tanggal</th><th>Kategori</th><th>Nominal</th><th>Metode</th><th>Keterangan</th><th>Aksi</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(formatIndoDate(x.date))}</td><td>${esc(x.category)}</td><td><b>${rupiah(x.amount)}</b></td><td>${x.method==='qris'?'QRIS':'Tunai'}</td><td>${esc(x.note||'-')}</td><td><div class="actions"><button class="small secondary" onclick="editExpense('${esc(x.id)}')">Edit</button><button class="small danger" onclick="deleteExpense('${esc(x.id)}')">Hapus</button></div></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Belum ada pengeluaran</div>';
 }
+function resetSavingsForm(){
+  ['savingsId','savingsCategory','savingsAmount','savingsNote'].forEach(idValue=>$(idValue).value='');
+  $('savingsDate').value=today();$('savingsType').value='';$('savingsSaveBtn').textContent='Simpan Transaksi Tabungan';$('savingsCancelBtn').style.display='none';
+}
+async function saveSavings(){
+  const ledger=Array.isArray(db.settings.savingsLedger)?db.settings.savingsLedger:[];
+  const editId=$('savingsId').value,date=$('savingsDate').value,type=$('savingsType').value,category=$('savingsCategory').value.trim(),amount=Number($('savingsAmount').value),note=$('savingsNote').value.trim();
+  if(!date)return alert('Tanggal wajib diisi.');
+  if(!['in','out'].includes(type))return alert('Jenis transaksi wajib dipilih.');
+  if(!category)return alert('Kategori wajib diisi.');
+  if(!Number.isFinite(amount)||amount<=0)return alert('Nominal harus lebih besar dari nol.');
+  const item={id:editId||id(),date,type,category,amount,note,updatedAt:new Date().toISOString()};
+  if(editId){const index=ledger.findIndex(x=>x.id===editId);if(index>=0)ledger[index]=item;else ledger.push(item);}else ledger.push(item);
+  db.settings={...db.settings,savingsLedger:ledger,syncUpdatedAt:new Date().toISOString()};
+  try{await saveDB();resetSavingsForm();renderSavings();alert(editId?'Transaksi tabungan berhasil diperbarui.':'Transaksi tabungan berhasil disimpan.');}
+  catch(error){console.error(error);alert(error.code==='local-save-failed'?'Transaksi gagal disimpan di perangkat.':'Transaksi tersimpan lokal, tetapi sinkronisasi cloud perlu diperiksa.');}
+}
+function editSavings(savingsId){
+  const item=(db.settings.savingsLedger||[]).find(x=>x.id===savingsId);if(!item)return;
+  $('savingsId').value=item.id;$('savingsDate').value=item.date;$('savingsType').value=item.type;$('savingsCategory').value=item.category;$('savingsAmount').value=item.amount;$('savingsNote').value=item.note||'';$('savingsSaveBtn').textContent='Simpan Perubahan';$('savingsCancelBtn').style.display='inline-block';
+}
+async function deleteSavings(savingsId){
+  if(!confirm('Hapus transaksi tabungan ini?'))return;
+  const previous=JSON.stringify(db);
+  db.settings={...db.settings,savingsLedger:(db.settings.savingsLedger||[]).filter(x=>x.id!==savingsId),syncUpdatedAt:new Date().toISOString()};
+  try{await saveDB();resetSavingsForm();renderSavings();}
+  catch(error){if(error.code==='local-save-failed'){db=JSON.parse(previous);renderAll();alert('Penghapusan dibatalkan karena gagal disimpan di perangkat.');return;}alert('Penghapusan tersimpan lokal, tetapi sinkronisasi cloud perlu diperiksa.');}
+}
+function renderSavings(){
+  if(!$('savingsTable'))return;
+  if($('savingsDate')&&!$('savingsDate').value)$('savingsDate').value=today();
+  const ledger=Array.isArray(db.settings?.savingsLedger)?db.settings.savingsLedger:[];
+  const totalIn=ledger.filter(x=>x.type==='in').reduce((sum,x)=>sum+(Number(x.amount)||0),0);
+  const totalOut=ledger.filter(x=>x.type==='out').reduce((sum,x)=>sum+(Number(x.amount)||0),0);
+  const balance=totalIn-totalOut;
+  $('savingsBalance').textContent=rupiah(balance);$('savingsInTotal').textContent=rupiah(totalIn);$('savingsOutTotal').textContent=rupiah(totalOut);$('savingsCurrent').textContent=rupiah(balance);
+  const from=$('savingsFilterFrom').value||'0000-00-00',to=$('savingsFilterTo').value||'9999-99-99';
+  const rows=ledger.filter(x=>x.date>=from&&x.date<=to).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  $('savingsTable').innerHTML=rows.length?`<table><thead><tr><th>Tanggal</th><th>Jenis</th><th>Kategori</th><th>Nominal</th><th>Keterangan</th><th>Aksi</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(formatIndoDate(x.date))}</td><td><span class="pill">${x.type==='in'?'Pemasukan':'Pengeluaran'}</span></td><td>${esc(x.category)}</td><td><b>${x.type==='in'?'+':'−'}${rupiah(x.amount)}</b></td><td>${esc(x.note||'-')}</td><td><div class="actions"><button class="small secondary" onclick="editSavings('${esc(x.id)}')">Edit</button><button class="small danger" onclick="deleteSavings('${esc(x.id)}')">Hapus</button></div></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Belum ada transaksi tabungan</div>';
+}
+
 function cashMovementForDate(date){
   let cashIn=0,cashOut=0;
   db.transactions.filter(t=>t.date===date).forEach(t=>{
@@ -1055,7 +1101,7 @@ function renderFinance(){
   $('fBalance').textContent=rupiah((sales+otherTotal)-expenseTotal);$('fCash').textContent=rupiah(cashIn);
   $('fQris').textContent=rupiah(qrisIn);
   $('fCashOut').textContent=rupiah(cashOut);$('fQrisOut').textContent=rupiah(qrisOut);
-  renderIncomes();renderExpenses();renderCashSession();
+  renderIncomes();renderExpenses();renderCashSession();renderSavings();
 }
 function saveSettings(){db.settings={...db.settings,name:$('storeName').value.trim()||'Toko Sembako',address:$('storeAddress').value.trim(),phone:$('storePhone').value.trim(),syncUpdatedAt:new Date().toISOString()};saveDB();alert('Pengaturan tersimpan')}
 function loadSettings(){$('storeName').value=db.settings.name||'';$('storeAddress').value=db.settings.address||'';$('storePhone').value=db.settings.phone||'';if($('paperWidth'))$('paperWidth').value=db.settings.paperWidth||'58';if($('autoPrint'))$('autoPrint').value=db.settings.autoPrint||'yes'}
