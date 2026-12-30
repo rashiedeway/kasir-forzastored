@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#166534">
-<title>Kasir Forza Stored POS</title>
+<title>Kasir Forza Stored — Forza Stored</title>
 <style>
 :root{--green:#166534;--green2:#15803d;--pale:#f0fdf4;--bg:#f5f7f5;--ink:#17231b;--muted:#647067;--line:#e3e9e4;--red:#b91c1c;--amber:#a16207}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
@@ -195,10 +195,83 @@ nav button.active{border-left-color:var(--tab,#f59e0b)}
 @media(max-width:900px){.layout{grid-template-columns:190px minmax(0,1fr)}main{padding:16px}.forza-store-hero{min-height:230px}}
 @media(max-width:760px){.layout{grid-template-columns:1fr}aside{position:sticky;top:57px;z-index:4;padding:7px 8px;overflow:auto;border-right:0;border-bottom:1px solid #263b4d}nav{display:flex;min-width:max-content;gap:5px}nav button{font-size:11px;padding:9px 11px}main{padding:13px}.forza-store-hero{min-height:250px;padding:20px;background-position:58% center}.forza-hero-copy h2{font-size:25px}.forza-hero-caption{display:none}header{padding:11px 14px}.brand{font-size:17px}.subbrand{font-size:10px}}
 
+
+
+/* FORZA STORED — visual redesign pass v1.3.9
+   UI-only layer. Existing page IDs, controls, event handlers and data logic are preserved. */
+:root{
+ --forza-bg:#071522;--forza-surface:#102638;--forza-surface2:#142f43;
+ --forza-border:#29475c;--forza-text:#eaf4fb;--forza-muted:#9fb4c4;
+ --forza-orange:#ff9a3c;--forza-cyan:#40c8d8;--forza-shadow:0 18px 42px rgba(0,0,0,.25)
+}
+html{background:#071522;scroll-behavior:smooth}
+body{background:radial-gradient(ellipse at 78% -12%,#21435a 0%,#0b1e2e 37%,#071522 78%);color:var(--forza-text)}
+header{min-height:76px;padding:13px 25px;background:linear-gradient(100deg,rgba(6,18,29,.98),rgba(13,35,51,.96));border-bottom:1px solid #29485e;box-shadow:0 10px 30px #0005}
+.brand{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:850;letter-spacing:.1px}
+.brand::first-letter{color:#ff9b43}
+.subbrand{padding-left:34px;font-size:10px;letter-spacing:1.15px;text-transform:uppercase;color:#a9bdcc}
+.layout{grid-template-columns:238px minmax(0,1fr);min-height:calc(100vh - 76px)}
+aside{position:sticky;top:76px;align-self:start;height:calc(100vh - 76px);overflow-y:auto;background:linear-gradient(180deg,#0b1e2e 0%,#081724 100%);border-right:1px solid #294357;padding:20px 13px}
+nav{gap:8px}
+nav button{display:flex;align-items:center;min-height:46px;padding:11px 13px;border:1px solid transparent;border-left:3px solid transparent;border-radius:12px;background:transparent;color:#a9bdcc;font-size:13px;font-weight:650;box-shadow:none;transition:all .18s ease}
+nav button:hover{background:#183247;color:#fff;transform:translateX(2px);box-shadow:none}
+nav button.active{background:linear-gradient(100deg,#49301d,#173248);border-color:#60462f;border-left:3px solid var(--tab,#ff9a3c);color:#ffd09e;box-shadow:inset 0 0 22px #ff9a3c12,0 8px 20px #0002}
+main{max-width:1740px;padding:25px 28px 36px}
+.page{--page-accent:#ff9a3c;--page-glow:#ff9a3c18}
+#dashboard{--page-accent:#ff9a3c;--page-glow:#ff9a3c18}
+#kasir{--page-accent:#35d0bd;--page-glow:#35d0bd18}
+#barang{--page-accent:#69aaff;--page-glow:#69aaff18}
+#stok{--page-accent:#f5b84b;--page-glow:#f5b84b18}
+#analisis{--page-accent:#c18aff;--page-glow:#c18aff18}
+#transaksi{--page-accent:#4bc8ef;--page-glow:#4bc8ef18}
+#pelanggan{--page-accent:#ff82a0;--page-glow:#ff82a018}
+#laporan{--page-accent:#f5c45b;--page-glow:#f5c45b18}
+#keuangan{--page-accent:#4ed6a2;--page-glow:#4ed6a218}
+#saldoDigital{--page-accent:#4bd5e6;--page-glow:#4bd5e618}
+#pengaturan{--page-accent:#aebcff;--page-glow:#aebcff18}
+.page:not(#dashboard)>.topline{position:relative;isolation:isolate;min-height:112px;display:flex;align-items:center;overflow:hidden;margin:0 0 18px;padding:20px 23px;border:1px solid color-mix(in srgb,var(--page-accent) 30%,#29475c);border-radius:19px;background:radial-gradient(circle at 92% 10%,var(--page-glow),transparent 28%),linear-gradient(110deg,#132c40,#0d2131 72%);box-shadow:var(--forza-shadow)}
+.page:not(#dashboard)>.topline::before{content:"";position:absolute;z-index:-1;left:0;top:18px;bottom:18px;width:4px;border-radius:0 5px 5px 0;background:var(--page-accent);box-shadow:0 0 18px var(--page-accent)}
+.page:not(#dashboard)>.topline::after{position:absolute;right:24px;top:50%;transform:translateY(-50%);font-size:56px;line-height:1;opacity:.12;filter:drop-shadow(0 0 12px var(--page-accent));pointer-events:none}
+#kasir>.topline::after{content:"▣"}#barang>.topline::after{content:"▤"}#stok>.topline::after{content:"▥"}#analisis>.topline::after{content:"◈"}#transaksi>.topline::after{content:"▧"}#pelanggan>.topline::after{content:"♙"}#laporan>.topline::after{content:"▥"}#keuangan>.topline::after{content:"◉"}#saldoDigital>.topline::after{content:"▣"}#pengaturan>.topline::after{content:"⚙"}
+.topline h1{font-size:26px;letter-spacing:-.55px;color:#f5faff}.topline .muted{color:#a8bdcc}.eyebrow{color:var(--page-accent);font-size:10px;letter-spacing:1.5px;font-weight:850}
+.card,.panel{background:linear-gradient(145deg,#142e42 0%,#0e2334 100%);border:1px solid #29475c;border-radius:17px;box-shadow:var(--forza-shadow);color:#eaf4fb}
+.panel{padding:18px}.card{padding:17px}.cards{gap:13px}
+.page:not(#dashboard) .panel{border-top:2px solid color-mix(in srgb,var(--page-accent) 55%,#29475c)}
+.page:not(#dashboard) .panel h2{color:#f0f7fc}
+.metric-label,.muted{color:#9fb4c4}
+input,select,textarea,.field input,.field select,.field textarea,.toolbar input,.toolbar select{background:#091b2a!important;color:#edf6fc!important;border:1px solid #34536a!important;border-radius:10px!important}
+input:focus,select:focus,textarea:focus{outline:2px solid color-mix(in srgb,var(--page-accent) 60%,transparent);outline-offset:1px}
+button{background:linear-gradient(135deg,#ff9f45,#e87528);color:#fff;border:1px solid #ffad5d55;box-shadow:0 6px 16px #e8752826}
+button.secondary{background:#1a384d;color:#dcebf5;border:1px solid #3a5a70;box-shadow:none}
+button.ghost{background:#10283a;color:#dcebf5;border:1px solid #35546a;box-shadow:none}
+button.danger{background:#4a2530;color:#ffe0e5;border:1px solid #7a3e4d;box-shadow:none}
+table{color:#e1edf5}th,td{border-bottom:1px solid #294357}th{color:#9fb6c6}
+.pill,.status{background:#19364b;color:#d9eaf5;border:1px solid #34566d}
+.notice{background:#3a301f;border:1px solid #806334;color:#ffe0a6}
+.forza-store-hero{min-height:285px;border:1px solid #3a596c;border-radius:21px;box-shadow:0 22px 45px #0004;background-position:center 48%;background-size:cover}
+.forza-store-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(4,17,28,.95) 0%,rgba(4,17,28,.76) 36%,rgba(4,17,28,.04) 78%);pointer-events:none}
+.forza-hero-copy{z-index:2;padding:8px 4px}.forza-hero-copy h2{font-size:clamp(27px,3vw,39px);max-width:440px}.forza-hero-copy p{font-size:14px;line-height:1.65}.forza-hero-caption{z-index:2}
+.dashboard-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:14px 0 18px}
+.dash-card{position:relative;min-height:126px;padding:17px 18px;border-radius:17px;overflow:hidden;border:1px solid #ffffff20;box-shadow:var(--forza-shadow);transition:transform .18s ease,border-color .18s ease}
+.dash-card:hover{transform:translateY(-3px);border-color:#ffffff55}
+.dash-card .dash-label{font-size:12px;font-weight:700;color:#d4e2eb}.dash-card .dash-value{font-size:clamp(21px,2vw,28px);font-weight:850;color:#fff;margin:9px 0 4px;letter-spacing:-.5px}.dash-card .dash-foot{font-size:10px;color:#d1e0e9}
+.dash-card.cyan{background:linear-gradient(135deg,#11516a,#123449)}.dash-card.blue{background:linear-gradient(135deg,#1b4c82,#152d4b)}.dash-card.green{background:linear-gradient(135deg,#12634f,#103b3c)}.dash-card.orange{background:linear-gradient(135deg,#82451e,#452c28)}.dash-card.red{background:linear-gradient(135deg,#713044,#39283b)}.dash-card.slate{background:linear-gradient(135deg,#344b60,#1b3042)}.dash-card.teal{background:linear-gradient(135deg,#116b6d,#123c4d)}.dash-card.violet{background:linear-gradient(135deg,#584184,#2b3158)}
+.dash-orb{position:absolute;right:-23px;top:-28px;width:105px;height:105px;border-radius:50%;background:#ffffff0c;border:1px solid #ffffff12}
+.dashboard-chart-grid,.dashboard-lower-grid{gap:15px}.chart-panel{background:linear-gradient(145deg,#142f43,#0d2233);border:1px solid #2a485d}.chart-head h2{color:#f1f7fb}
+.products .product,.product{background:linear-gradient(145deg,#173348,#102638);border:1px solid #315269;border-left:4px solid var(--product-accent,#35cdbb);color:#edf6fb;box-shadow:0 7px 18px #0002}.product .price{color:#67ddb9!important}.product .stock{color:#a5bac9}
+.analysis-row{border-bottom-color:#2a465a}
+.digital-flow-item,.digital-help,.cash-result{background:#122b3d;border-color:#315168;color:#e2eef6}
+.digital-flow-item span{color:#a9bdcc}
+.tablewrap{border:1px solid #29475c;border-radius:12px;overflow:auto}
+footer{margin:22px 28px 0;padding:14px 0;border-top:1px solid #294357;color:#829aab;font-size:11px;text-align:center}
+@media(max-width:1100px){.dashboard-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.layout{grid-template-columns:205px minmax(0,1fr)}}
+@media(max-width:760px){.layout{grid-template-columns:1fr}aside{position:sticky;top:0;height:auto;z-index:8;padding:7px 8px;border-right:0;border-bottom:1px solid #294357}nav{display:flex;min-width:max-content;gap:5px}nav button{min-height:38px;padding:8px 10px;font-size:11px}main{padding:13px}.page:not(#dashboard)>.topline{min-height:90px;padding:15px 16px}.page:not(#dashboard)>.topline::after{right:14px;font-size:42px}.topline h1{font-size:22px}.forza-store-hero{min-height:250px;padding:18px;background-position:58% center}.forza-hero-copy h2{font-size:26px}.dashboard-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.dash-card{min-height:112px;padding:13px}.dash-card .dash-value{font-size:20px}.card,.panel{padding:13px}header{padding:10px 13px}.brand{font-size:17px}.subbrand{padding-left:29px;font-size:8px;letter-spacing:.8px}footer{margin:18px 13px 0}}
+@media(max-width:390px){.dashboard-cards{grid-template-columns:1fr}.forza-store-hero{min-height:235px}}
+
 </style>
 </head>
 <body>
-<header><div><div class="brand">🛒 Kasir Forza Stored</div><div class="subbrand">Forza Stored • Smart Point of Sale • v1.3.8</div></div><div style="display:flex;align-items:center;gap:8px"><div class="status" id="connectionStatus">Menghubungkan...</div><button id="cloudRetryBtn" class="secondary small cloud-retry" onclick="retryCloudSync()">Coba sinkron lagi</button><button id="cloudLogoutBtn" class="secondary small" style="display:none" onclick="cloudLogout()">Keluar</button></div></header>
+<header><div><div class="brand">🛒 Kasir Forza Stored</div><div class="subbrand">Forza Stored • Smart Retail Dashboard • v1.3.9</div></div><div style="display:flex;align-items:center;gap:8px"><div class="status" id="connectionStatus">Menghubungkan...</div><button id="cloudRetryBtn" class="secondary small cloud-retry" onclick="retryCloudSync()">Coba sinkron lagi</button><button id="cloudLogoutBtn" class="secondary small" style="display:none" onclick="cloudLogout()">Keluar</button></div></header>
 <div class="layout">
 <aside class="no-print"><nav id="nav">
 <button class="active" data-page="dashboard">▦ Dashboard</button>
@@ -326,7 +399,7 @@ nav button.active{border-left-color:var(--tab,#f59e0b)}
 </section>
 <div class="modal" id="checkoutResultModal" role="dialog" aria-modal="true" aria-labelledby="checkoutResultTitle"><div class="modalbox"><div class="modalhead"><h2 id="checkoutResultTitle">Transaksi berhasil</h2><button class="ghost small" onclick="closeCheckoutResult()">Tutup</button></div><p id="checkoutResultMessage" class="muted"></p><h3 style="font-size:14px;margin:14px 0 8px">Struk transaksi</h3><div id="checkoutReceiptPreview" class="checkout-receipt-preview"></div><div class="checkout-result-actions"><button class="secondary" onclick="closeCheckoutResult()">Selesai</button><button onclick="printCheckoutReceipt()">Cetak Struk</button></div></div></div>
 <section id="receiptPrint" style="display:none"></section>
-<footer>Kasir Sembako POS • v1.3.3 • Simpan backup data secara berkala.</footer>
+<footer>Kasir Forza Stored • Forza Stored • v1.3.9 — Simpan backup data secara berkala.</footer>
 <section id="saldoDigital" class="page">
 <div class="topline"><div><div class="eyebrow">DOMPET TOKO</div><h1>Saldo Digital</h1><div class="muted">Pantau saldo DANA Bisnis dan SeaBank, transfer antar akun, serta catat penggunaan saldo.</div></div><span class="pill">Saldo & mutasi</span></div>
 <div class="digital-balance-grid">
