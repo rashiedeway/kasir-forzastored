@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#166534">
+<meta name="theme-color" content="#081522">
 <title>Kasir Forza Stored — Forza Stored</title>
 <style>
 :root{--green:#166534;--green2:#15803d;--pale:#f0fdf4;--bg:#f5f7f5;--ink:#17231b;--muted:#647067;--line:#e3e9e4;--red:#b91c1c;--amber:#a16207}
@@ -197,7 +197,7 @@ nav button.active{border-left-color:var(--tab,#f59e0b)}
 
 
 
-/* FORZA STORED — visual redesign pass v1.3.9
+/* FORZA STORED — visual redesign pass v1.4.0
    UI-only layer. Existing page IDs, controls, event handlers and data logic are preserved. */
 :root{
  --forza-bg:#071522;--forza-surface:#102638;--forza-surface2:#142f43;
@@ -268,10 +268,36 @@ footer{margin:22px 28px 0;padding:14px 0;border-top:1px solid #294357;color:#829
 @media(max-width:760px){.layout{grid-template-columns:1fr}aside{position:sticky;top:0;height:auto;z-index:8;padding:7px 8px;border-right:0;border-bottom:1px solid #294357}nav{display:flex;min-width:max-content;gap:5px}nav button{min-height:38px;padding:8px 10px;font-size:11px}main{padding:13px}.page:not(#dashboard)>.topline{min-height:90px;padding:15px 16px}.page:not(#dashboard)>.topline::after{right:14px;font-size:42px}.topline h1{font-size:22px}.forza-store-hero{min-height:250px;padding:18px;background-position:58% center}.forza-hero-copy h2{font-size:26px}.dashboard-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.dash-card{min-height:112px;padding:13px}.dash-card .dash-value{font-size:20px}.card,.panel{padding:13px}header{padding:10px 13px}.brand{font-size:17px}.subbrand{padding-left:29px;font-size:8px;letter-spacing:.8px}footer{margin:18px 13px 0}}
 @media(max-width:390px){.dashboard-cards{grid-template-columns:1fr}.forza-store-hero{min-height:235px}}
 
+
+/* FORZA STORED v1.4.0 — complete dark retail UI override */
+:root{color-scheme:dark;--bg:#081522;--ink:#eaf2f8;--muted:#9db0bf;--line:#294154;--green:#f28a36;--green2:#ff9d4d;--pale:#392718;--forza-bg:#081522;--forza-surface:#102638;--forza-surface2:#163247;--forza-border:#29475c;--forza-text:#eaf4fb;--forza-muted:#9fb4c4}
+html,body{background:#081522!important;color:#eaf2f8!important}
+body{background:radial-gradient(ellipse at 82% -12%,#183b50 0,transparent 38%),#081522!important}
+header{background:linear-gradient(105deg,#0b1b2a,#102b40)!important;color:#f4f8fb!important;border-bottom:1px solid #29475c;box-shadow:0 8px 24px #0005}
+.brand{color:#fff!important}.subbrand{color:#9fb4c4!important}
+.layout{background:transparent!important;grid-template-columns:232px minmax(0,1fr)!important}
+aside{background:linear-gradient(180deg,#0d2030,#091824)!important;border-right:1px solid #29475c!important;color:#dce8f0!important}
+nav{gap:8px!important}nav button{background:transparent!important;color:#b7c8d5!important;border:1px solid transparent!important;border-left:3px solid transparent!important;border-radius:12px!important;padding:12px 13px!important}nav button:hover{background:#173247!important;color:#fff!important}nav button.active{background:linear-gradient(90deg,#3b281b,#183247)!important;color:#ffb16c!important;border-color:#63452c!important;border-left-color:#ff9a3c!important}
+main{background:transparent!important;color:#eaf2f8!important}
+.page h1,.page h2,.page h3,.section-title,.brand{color:#f4f8fb}
+.muted,.dash-label,.dash-foot,.eyebrow,.pos-catalog-head p{color:#9fb4c4!important}
+.panel,.card,.chart-panel,.product,.modal,.dialog,.tablewrap,.pos-catalog-panel,.pos-cart-panel{background:linear-gradient(145deg,#11283a,#0d2030)!important;color:#eaf2f8!important;border:1px solid #29475c!important;border-radius:16px!important;box-shadow:0 12px 30px #0003!important}
+.panel h2,.panel h3,.card h2,.card h3,.section-title h2{color:#f4f8fb!important}
+input,select,textarea{background:#0a1b29!important;color:#edf5fa!important;border:1px solid #34536a!important;border-radius:9px!important}input::placeholder,textarea::placeholder{color:#8096a7!important}input:focus,select:focus,textarea:focus{outline:2px solid #e9954c!important;border-color:#e9954c!important}
+button{background:linear-gradient(135deg,#f28a36,#d96b22)!important;color:#101a22!important;border:1px solid #f5a45f!important}button.secondary{background:#1c4555!important;color:#d9f5f4!important;border-color:#326b78!important}button.ghost{background:#142d40!important;color:#eaf2f8!important;border-color:#35546a!important}button.danger{background:#552a31!important;color:#ffdce0!important;border-color:#87414c!important}
+table{color:#eaf2f8!important}th{background:#173247!important;color:#dceaf3!important}td{border-color:#294154!important}tr:nth-child(even){background:#102638!important}
+.pill,.status,.today-chip{background:#173247!important;color:#d9e9f3!important;border:1px solid #34536a!important}
+.dashboard-heading{align-items:center}.dashboard-cards{gap:15px}.dash-card{border:1px solid #ffffff20!important;box-shadow:0 14px 30px #0004!important}.dashboard-chart-grid,.dashboard-lower-grid{gap:15px}
+.forza-store-hero{border:1px solid #3b5365!important;box-shadow:0 20px 45px #0006!important}
+#dashboard{--page-accent:#f59e0b}#kasir{--page-accent:#22c7b8}#barang{--page-accent:#60a5fa}#stok{--page-accent:#34d399}#analisis{--page-accent:#a78bfa}#transaksi{--page-accent:#38bdf8}#pelanggan{--page-accent:#f472b6}#laporan{--page-accent:#fbbf24}#keuangan{--page-accent:#34d399}#saldoDigital{--page-accent:#22d3ee}#pengaturan{--page-accent:#a5b4fc}
+.page .topline{border-bottom:1px solid #294154;padding-bottom:13px;margin-bottom:16px}.page .topline h1{color:#f7fafc!important}.page .topline h1:after{content:'';display:block;width:46px;height:3px;border-radius:4px;background:var(--page-accent,#ff9a3c);margin-top:7px}
+footer{color:#8fa5b6!important;border-color:#294154!important}
+@media(max-width:760px){.layout{grid-template-columns:1fr!important}aside{background:#0b1b2a!important}nav button.active{background:#382819!important}main{padding:13px!important}}
+
 </style>
 </head>
 <body>
-<header><div><div class="brand">🛒 Kasir Forza Stored</div><div class="subbrand">Forza Stored • Smart Retail Dashboard • v1.3.9</div></div><div style="display:flex;align-items:center;gap:8px"><div class="status" id="connectionStatus">Menghubungkan...</div><button id="cloudRetryBtn" class="secondary small cloud-retry" onclick="retryCloudSync()">Coba sinkron lagi</button><button id="cloudLogoutBtn" class="secondary small" style="display:none" onclick="cloudLogout()">Keluar</button></div></header>
+<header><div><div class="brand">🛒 Kasir Forza Stored</div><div class="subbrand">Forza Stored • Smart Retail Dashboard • v1.4.0</div></div><div style="display:flex;align-items:center;gap:8px"><div class="status" id="connectionStatus">Menghubungkan...</div><button id="cloudRetryBtn" class="secondary small cloud-retry" onclick="retryCloudSync()">Coba sinkron lagi</button><button id="cloudLogoutBtn" class="secondary small" style="display:none" onclick="cloudLogout()">Keluar</button></div></header>
 <div class="layout">
 <aside class="no-print"><nav id="nav">
 <button class="active" data-page="dashboard">▦ Dashboard</button>
@@ -399,7 +425,7 @@ footer{margin:22px 28px 0;padding:14px 0;border-top:1px solid #294357;color:#829
 </section>
 <div class="modal" id="checkoutResultModal" role="dialog" aria-modal="true" aria-labelledby="checkoutResultTitle"><div class="modalbox"><div class="modalhead"><h2 id="checkoutResultTitle">Transaksi berhasil</h2><button class="ghost small" onclick="closeCheckoutResult()">Tutup</button></div><p id="checkoutResultMessage" class="muted"></p><h3 style="font-size:14px;margin:14px 0 8px">Struk transaksi</h3><div id="checkoutReceiptPreview" class="checkout-receipt-preview"></div><div class="checkout-result-actions"><button class="secondary" onclick="closeCheckoutResult()">Selesai</button><button onclick="printCheckoutReceipt()">Cetak Struk</button></div></div></div>
 <section id="receiptPrint" style="display:none"></section>
-<footer>Kasir Forza Stored • Forza Stored • v1.3.9 — Simpan backup data secara berkala.</footer>
+<footer>Kasir Forza Stored • Forza Stored • v1.4.0 — Simpan backup data secara berkala.</footer>
 <section id="saldoDigital" class="page">
 <div class="topline"><div><div class="eyebrow">DOMPET TOKO</div><h1>Saldo Digital</h1><div class="muted">Pantau saldo DANA Bisnis dan SeaBank, transfer antar akun, serta catat penggunaan saldo.</div></div><span class="pill">Saldo & mutasi</span></div>
 <div class="digital-balance-grid">
