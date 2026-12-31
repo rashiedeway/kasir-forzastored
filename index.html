@@ -297,7 +297,7 @@ footer{color:#8fa5b6!important;border-color:#294154!important}
 </style>
 </head>
 <body>
-<header><div><div class="brand">🛒 Kasir Forza Stored</div><div class="subbrand">Forza Stored • Smart Retail Dashboard • v1.4.0</div></div><div style="display:flex;align-items:center;gap:8px"><div class="status" id="connectionStatus">Menghubungkan...</div><button id="cloudRetryBtn" class="secondary small cloud-retry" onclick="retryCloudSync()">Coba sinkron lagi</button><button id="cloudLogoutBtn" class="secondary small" style="display:none" onclick="cloudLogout()">Keluar</button></div></header>
+<header><div><div class="brand">🛒 Kasir Forza Stored</div><div class="subbrand">Forza Stored • Smart Retail Dashboard • v1.4.3.2.1 OFFLINE DRAFT • CUSTOMER DELETE</div></div><div style="display:flex;align-items:center;gap:8px"><button id="offlineModeBtn" class="secondary small" onclick="toggleOfflineMode()">Mode Offline • Aktif</button><div class="status" id="connectionStatus">Mode Offline</div><button id="cloudRetryBtn" class="secondary small cloud-retry" onclick="retryCloudSync()">Coba sinkron lagi</button><button id="cloudLogoutBtn" class="secondary small" style="display:none" onclick="cloudLogout()">Keluar</button></div></header>
 <div class="layout">
 <aside class="no-print"><nav id="nav">
 <button class="active" data-page="dashboard">▦ Dashboard</button>
@@ -425,7 +425,7 @@ footer{color:#8fa5b6!important;border-color:#294154!important}
 </section>
 <div class="modal" id="checkoutResultModal" role="dialog" aria-modal="true" aria-labelledby="checkoutResultTitle"><div class="modalbox"><div class="modalhead"><h2 id="checkoutResultTitle">Transaksi berhasil</h2><button class="ghost small" onclick="closeCheckoutResult()">Tutup</button></div><p id="checkoutResultMessage" class="muted"></p><h3 style="font-size:14px;margin:14px 0 8px">Struk transaksi</h3><div id="checkoutReceiptPreview" class="checkout-receipt-preview"></div><div class="checkout-result-actions"><button class="secondary" onclick="closeCheckoutResult()">Selesai</button><button onclick="printCheckoutReceipt()">Cetak Struk</button></div></div></div>
 <section id="receiptPrint" style="display:none"></section>
-<footer>Kasir Forza Stored • Forza Stored • v1.4.0 — Simpan backup data secara berkala.</footer>
+<footer>Kasir Forza Stored • Forza Stored • v1.4.3.2.1 OFFLINE DRAFT • CUSTOMER DELETE — Simpan backup data secara berkala.</footer>
 <section id="saldoDigital" class="page">
 <div class="topline"><div><div class="eyebrow">DOMPET TOKO</div><h1>Saldo Digital</h1><div class="muted">Pantau saldo DANA Bisnis dan SeaBank, transfer antar akun, serta catat penggunaan saldo.</div></div><span class="pill">Saldo & mutasi</span></div>
 <div class="digital-balance-grid">
@@ -487,11 +487,96 @@ footer{color:#8fa5b6!important;border-color:#294154!important}
 
 <script>
 const KEY='kasirSembakoDataV1';
+const OFFLINE_MODE_KEY='forzaPosOfflineModeV1432';
+let offlineMode=localStorage.getItem(OFFLINE_MODE_KEY)!=='online';
 const today=()=>new Date().toISOString().slice(0,10);
 const rupiah=n=>'Rp'+Number(n||0).toLocaleString('id-ID');
 const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 let db=loadDB(),cart=[],checkoutBusy=false;
 let lastVerifiedLocalSnapshot=null;
+const CLOUD_DIRTY_KEY='forzaCloudDirtyQueueV1';
+const CLOUD_DIRTY_COLLECTIONS=['products','transactions','stockLogs','customers','debts','incomes','expenses','cashSessions'];
+function loadCloudDirtyQueue(){
+  try{
+    const parsed=JSON.parse(localStorage.getItem(CLOUD_DIRTY_KEY)||'{}');
+    const collections={};
+    CLOUD_DIRTY_COLLECTIONS.forEach(name=>{
+      collections[name]=Array.isArray(parsed.collections?.[name])?[...new Set(parsed.collections[name].map(String))]:[];
+    });
+    return {collections,settings:!!parsed.settings,fullSync:!!parsed.fullSync};
+  }catch(error){
+    console.error('Antrean sinkronisasi lokal tidak dapat dibaca:',error);
+    return {collections:Object.fromEntries(CLOUD_DIRTY_COLLECTIONS.map(name=>[name,[]])),settings:true,fullSync:true};
+  }
+}
+let cloudDirtyQueue=loadCloudDirtyQueue();
+function persistCloudDirtyQueue(){
+  const serialized=JSON.stringify(cloudDirtyQueue);
+  try{
+    localStorage.setItem(CLOUD_DIRTY_KEY,serialized);
+    if(localStorage.getItem(CLOUD_DIRTY_KEY)!==serialized)throw new Error('Verifikasi antrean sinkronisasi tidak cocok.');
+  }catch(error){
+    const localError=new Error('Gagal menyimpan antrean sinkronisasi lokal. '+(error.message||String(error)));
+    localError.code='local-save-failed';
+    throw localError;
+  }
+}
+function markCloudDirty(collectionName,idValue){
+  if(!cloudDirtyQueue.collections[collectionName]||idValue==null)return;
+  const key=String(idValue),queue=cloudDirtyQueue.collections[collectionName];
+  if(!queue.includes(key))queue.push(key);
+}
+function clearCloudDirty(collectionName,idValue){
+  const queue=cloudDirtyQueue.collections[collectionName];
+  if(!queue)return;
+  cloudDirtyQueue.collections[collectionName]=queue.filter(value=>value!==String(idValue));
+}
+function dirtySyncTimestamp(item){
+  if(!item)return NaN;
+  const raw=item.syncUpdatedAt||item.updatedAt||item.lastModified||item.modifiedAt;
+  if(raw&&typeof raw.toDate==='function')return raw.toDate().getTime();
+  if(raw&&typeof raw.toMillis==='function')return raw.toMillis();
+  const value=typeof raw==='number'?raw:Date.parse(raw||'');
+  return Number.isFinite(value)?value:NaN;
+}
+function dirtyCloudDocumentsEqual(local,remote){
+  const normalize=value=>{
+    if(value===null||typeof value!=='object')return value;
+    if(value instanceof Date)return value.toISOString();
+    if(typeof value.toMillis==='function')return value.toMillis();
+    if(Array.isArray(value))return value.map(normalize);
+    const out={};
+    Object.keys(value).sort().forEach(key=>{if(value[key]!==undefined)out[key]=normalize(value[key]);});
+    return out;
+  };
+  try{return JSON.stringify(normalize(local))===JSON.stringify(normalize(remote));}catch(error){return false;}
+}
+function markCloudChangesSinceSnapshot(snapshotText){
+  let previous;
+  try{previous=JSON.parse(snapshotText||'{}')}catch(error){previous={};}
+  CLOUD_DIRTY_COLLECTIONS.forEach(name=>{
+    const before=new Map((Array.isArray(previous[name])?previous[name]:[]).filter(item=>item&&item.id).map(item=>[String(item.id),item]));
+    (Array.isArray(db[name])?db[name]:[]).forEach(item=>{
+      if(!item||!item.id)return;
+      const old=before.get(String(item.id));
+      if(!old||!dirtyCloudDocumentsEqual(item,old)){
+        const currentTime=dirtySyncTimestamp(item),previousTime=dirtySyncTimestamp(old);
+        if(!Number.isFinite(currentTime)||currentTime===previousTime)item.syncUpdatedAt=new Date().toISOString();
+        markCloudDirty(name,item.id);
+      }
+    });
+  });
+  if(!dirtyCloudDocumentsEqual(db.settings||{},previous.settings||{})){
+    const currentTime=dirtySyncTimestamp(db.settings),previousTime=dirtySyncTimestamp(previous.settings);
+    if(!Number.isFinite(currentTime)||currentTime===previousTime)db.settings.syncUpdatedAt=new Date().toISOString();
+    cloudDirtyQueue.settings=true;
+  }
+}
+function clearCloudDirtyAfterSuccess(collectionName,item){
+  const current=(db[collectionName]||[]).find(value=>value&&String(value.id)===String(item.id));
+  if(current&&dirtyCloudDocumentsEqual(current,item))clearCloudDirty(collectionName,item.id);
+}
+
 db.customers=Array.isArray(db.customers)?db.customers:[];db.debts=Array.isArray(db.debts)?db.debts:[];
 db.incomes=Array.isArray(db.incomes)?db.incomes:[];db.expenses=Array.isArray(db.expenses)?db.expenses:[];
 db.cashSessions=Array.isArray(db.cashSessions)?db.cashSessions:[];
@@ -531,15 +616,23 @@ function persistLocalDB(){
 }
 function markDeleted(collectionName,idValue){
   if(!collectionName||!idValue)return;
+  clearCloudDirty(collectionName,idValue);
   db.tombstones=db.tombstones&&typeof db.tombstones==='object'?db.tombstones:{};
   db.tombstones[collectionName]=Array.isArray(db.tombstones[collectionName])?db.tombstones[collectionName]:[];
   if(!db.tombstones[collectionName].includes(String(idValue)))db.tombstones[collectionName].push(String(idValue));
 }
 function saveDB(){
-  // Simpan lokal lebih dulu agar data tidak hilang saat internet/Firebase bermasalah.
+  // IDs and dirty queue are persisted before cloud sync; the primary database remains local-first.
+  CLOUD_DIRTY_COLLECTIONS.forEach(name=>(db[name]||[]).forEach(item=>{if(item&&!item.id)item.id=id()}));
+  markCloudChangesSinceSnapshot(lastVerifiedLocalSnapshot);
+  try{persistCloudDirtyQueue();}
+  catch(error){
+    if(lastVerifiedLocalSnapshot){try{db=JSON.parse(lastVerifiedLocalSnapshot);renderAll()}catch(restoreError){console.error('Gagal memulihkan data setelah antrean sinkronisasi gagal:',restoreError)}}
+    throw error;
+  }
   persistLocalDB();
   renderAll();
-  if(window.cloudReady && !window.applyingCloud){
+  if(!offlineMode && window.cloudReady && !window.applyingCloud){
     const syncTask = window.cloudSave();
     syncTask.catch(err=>console.error('Gagal menyimpan ke cloud:',err));
     return syncTask;
@@ -913,12 +1006,38 @@ function addCustomer(){
   $('customerName').value='';$('customerPhone').value='';$('customerNote').value='';
   saveDB();renderCustomers();populateCheckoutCustomers();
 }
+async function deleteCustomer(customerId){
+  if(!offlineMode){alert('Penghapusan pelanggan hanya diizinkan saat Mode Offline.');return;}
+  const customer=db.customers.find(c=>String(c.id)===String(customerId));if(!customer)return;
+  const usedInTransactions=db.transactions.some(t=>String(t.customerId||'')===String(customerId));
+  const usedInDebts=db.debts.some(d=>String(d.customerId||'')===String(customerId));
+  if(usedInTransactions||usedInDebts){alert('Pelanggan tidak dapat dihapus karena sudah terkait dengan riwayat transaksi atau piutang. Riwayat tersebut harus tetap dipertahankan.');return;}
+  if(!confirm('Hapus pelanggan "'+customer.name+'" dari data lokal? Penghapusan akan dicatat untuk rekonsiliasi cloud berikutnya. Pastikan backup terbaru tersedia.'))return;
+  const previous=db.customers.slice();
+  const previousTombstones=JSON.parse(JSON.stringify(db.tombstones||{}));
+  const previousQueue=JSON.parse(JSON.stringify(cloudDirtyQueue));
+  db.customers=db.customers.filter(c=>String(c.id)!==String(customerId));
+  markDeleted('customers',customerId);
+  try{
+    await saveDB();
+    populateCheckoutCustomers();
+    alert('Pelanggan berhasil dihapus dari perangkat. Penghapusan belum dikirim ke Firebase.');
+  }catch(error){
+    db.customers=previous;
+    db.tombstones=previousTombstones;
+    cloudDirtyQueue=previousQueue;
+    try{persistCloudDirtyQueue();}catch(queueError){console.error('Gagal memulihkan antrean sinkronisasi:',queueError);}
+    try{persistLocalDB();}catch(localError){console.error('Gagal memulihkan data pelanggan:',localError);}
+    renderAll();
+    alert('Penghapusan gagal disimpan. Data pelanggan dan antrean dipulihkan sejauh penyimpanan lokal memungkinkan. '+(error.message||String(error)));
+  }
+}
 function renderCustomers(){
   if(!$('customerTable'))return;
   $('customerCount').textContent=db.customers.length;
   const outstanding=db.debts.reduce((a,d)=>a+Math.max(0,Number(d.outstanding)||0),0);
   $('debtTotal').textContent=rupiah(outstanding);
-  $('customerTable').innerHTML=db.customers.length?`<table><thead><tr><th>Nama</th><th>Telepon</th><th>Catatan</th><th>Piutang</th><th>Aksi</th></tr></thead><tbody>${db.customers.map(c=>{let bal=db.debts.filter(d=>d.customerId===c.id).reduce((a,d)=>a+Math.max(0,Number(d.outstanding)||0),0);return `<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.phone||'-')}</td><td>${esc(c.note||'-')}</td><td>${rupiah(bal)}</td><td>${bal>0?`<button class="small" onclick="settleCustomerDebts('${esc(c.id)}')">Lunasi semua</button>`:'-'}</td></tr>`}).join('')}</tbody></table>`:'<div class="empty">Belum ada pelanggan. Tambahkan pelanggan di atas.</div>';
+  $('customerTable').innerHTML=db.customers.length?`<table><thead><tr><th>Nama</th><th>Telepon</th><th>Catatan</th><th>Piutang</th><th>Aksi</th></tr></thead><tbody>${db.customers.map(c=>{let bal=db.debts.filter(d=>d.customerId===c.id).reduce((a,d)=>a+Math.max(0,Number(d.outstanding)||0),0);return `<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.phone||'-')}</td><td>${esc(c.note||'-')}</td><td>${rupiah(bal)}</td><td>${bal>0?`<button class="small" onclick="settleCustomerDebts('${esc(c.id)}')">Lunasi semua</button>`:(db.transactions.some(t=>String(t.customerId||'')===String(c.id))||db.debts.some(d=>String(d.customerId||'')===String(c.id)))?`<button class="small" disabled title="Pelanggan terkait riwayat transaksi/piutang">Terpakai</button>`:`<button class="small danger" onclick="deleteCustomer('${esc(c.id)}')">Hapus</button>`}</td></tr>`}).join('')}</tbody></table>`:'<div class="empty">Belum ada pelanggan. Tambahkan pelanggan di atas.</div>';
   const active=db.debts.filter(d=>(Number(d.outstanding)||0)>0);
   $('debtTable').innerHTML=active.length?`<table><thead><tr><th>Pelanggan</th><th>Transaksi</th><th>Tanggal</th><th>Total</th><th>Dibayar</th><th>Sisa</th><th>Aksi</th></tr></thead><tbody>${active.map(d=>`<tr><td>${esc(d.customerName||'')}</td><td>${esc(d.transactionNumber||'')}</td><td>${esc(d.date||'')}</td><td>${rupiah(d.total)}</td><td>${rupiah(d.paid)}</td><td class="low">${rupiah(d.outstanding)}</td><td><button class="small" onclick="recordDebtPayment('${d.id}')">Catat cicilan</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Tidak ada piutang aktif.</div>';
   populateCheckoutCustomers();
@@ -1289,8 +1408,8 @@ function renderFinance(){
 }
 function saveSettings(){db.settings={...db.settings,name:$('storeName').value.trim()||'Toko Sembako',address:$('storeAddress').value.trim(),phone:$('storePhone').value.trim(),syncUpdatedAt:new Date().toISOString()};saveDB();alert('Pengaturan tersimpan')}
 function loadSettings(){$('storeName').value=db.settings.name||'';$('storeAddress').value=db.settings.address||'';$('storePhone').value=db.settings.phone||'';if($('paperWidth'))$('paperWidth').value=db.settings.paperWidth||'58';if($('autoPrint'))$('autoPrint').value=db.settings.autoPrint||'yes'}
-function backupData(){let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='backup-kasir-'+today()+'.json';a.click();URL.revokeObjectURL(a.href)}
-function restoreData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!Array.isArray(x.products)||!Array.isArray(x.transactions))throw 0;if(confirm('Pulihkan backup? Data saat ini akan diganti.')){db={...seed(),...x,tombstones:(x.tombstones&&typeof x.tombstones==='object'&&!Array.isArray(x.tombstones))?x.tombstones:{}};saveDB();alert('Backup berhasil dipulihkan')}}catch{alert('File backup tidak valid')}e.target.value=''};r.readAsText(f)}
+function backupData(){const payload={...db,_forzaBackup:{version:2,createdAt:new Date().toISOString(),offlineMode,cloudDirtyQueue:JSON.parse(JSON.stringify(cloudDirtyQueue))}};let blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='backup-kasir-'+today()+'-with-sync-queue.json';a.click();URL.revokeObjectURL(a.href)}
+function restoreData(e){let f=e.target.files[0];if(!f)return;if(!offlineMode){alert('Aktifkan Mode Offline sebelum memulihkan backup agar tidak ada sinkronisasi otomatis.');e.target.value='';return;}let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!Array.isArray(x.products)||!Array.isArray(x.transactions))throw 0;const meta=x._forzaBackup;delete x._forzaBackup;if(confirm('Pulihkan backup? Data lokal saat ini akan diganti. Firebase tidak akan dihubungi selama Mode Offline.')){db={...seed(),...x,tombstones:(x.tombstones&&typeof x.tombstones==='object'&&!Array.isArray(x.tombstones))?x.tombstones:{}};if(meta&&meta.cloudDirtyQueue&&meta.cloudDirtyQueue.collections){CLOUD_DIRTY_COLLECTIONS.forEach(name=>{const incoming=Array.isArray(meta.cloudDirtyQueue.collections[name])?meta.cloudDirtyQueue.collections[name].map(String):[];cloudDirtyQueue.collections[name]=[...new Set([...(cloudDirtyQueue.collections[name]||[]),...incoming])];});cloudDirtyQueue.settings=!!(cloudDirtyQueue.settings||meta.cloudDirtyQueue.settings);cloudDirtyQueue.fullSync=!!(cloudDirtyQueue.fullSync||meta.cloudDirtyQueue.fullSync);}lastVerifiedLocalSnapshot=JSON.stringify(db);persistLocalDB();persistCloudDirtyQueue();renderAll();alert('Backup berhasil dipulihkan ke penyimpanan lokal. Perubahan selanjutnya akan masuk antrean lokal. Pencocokan dengan Firebase dilakukan setelah mode online diaktifkan secara sengaja.')}}catch(error){console.error('Pemulihan backup gagal:',error);alert('File backup tidak valid atau gagal dipulihkan.')}e.target.value=''};r.readAsText(f)}
 function exportCSV(kind){
   let rows,filename='laporan-kasir-'+today()+'.csv';
   if(kind==='transactions'){
@@ -1327,6 +1446,19 @@ window.applyingCloud = false;
 window.cloudSaving = false;
 let cloudDb = null;
 let cloudUnsubs = [];
+const CLOUD_QUOTA_LOCK_KEY = 'forzaFirestoreQuotaLockUntil';
+const CLOUD_QUOTA_LOCK_MS = 24*60*60*1000;
+function isCloudQuotaLocked(){
+  try{const until=Number(localStorage.getItem(CLOUD_QUOTA_LOCK_KEY)||0);if(until>Date.now())return true;if(until)localStorage.removeItem(CLOUD_QUOTA_LOCK_KEY)}catch(e){}
+  return false;
+}
+function blockCloudForQuota(error){
+  try{localStorage.setItem(CLOUD_QUOTA_LOCK_KEY,String(Date.now()+CLOUD_QUOTA_LOCK_MS))}catch(e){}
+  cloudUnsubs.forEach(unsub=>{try{unsub()}catch(e){}});
+  cloudUnsubs=[];
+  window.cloudReady=false;
+  setCloudStatus('Kuota Firestore terlampaui • sinkronisasi dijeda 24 jam',true,error);
+}
 let activeCloudUid = null;
 let cloudListenerGeneration = 0;
 let cloudSaveInFlight = null;
@@ -1362,16 +1494,19 @@ function mergeCloudCollection(localItems,remoteItems,collectionName){
     }
   });
   local.forEach(item=>{
-    if(!item||!item.id||tombstoned.has(String(item.id)))return;
+    if(!item||!item.id)return;
+    if(tombstoned.has(String(item.id))){clearCloudDirty(collectionName,item.id);return;}
     const remoteItem=remote.find(x=>x&&String(x.id)===String(item.id));
     if(!remoteItem){
       merged.set(String(item.id),JSON.parse(JSON.stringify(item)));
+      markCloudDirty(collectionName,item.id);
       return;
     }
     const localTime=Date.parse(item.syncUpdatedAt||item.updatedAt||item.lastModified||item.modifiedAt||'');
     const remoteTime=Date.parse(remoteItem.syncUpdatedAt||remoteItem.updatedAt||remoteItem.lastModified||remoteItem.modifiedAt||'');
     if(Number.isFinite(localTime)&&(!Number.isFinite(remoteTime)||localTime>remoteTime)){
       merged.set(String(item.id),JSON.parse(JSON.stringify(item)));
+      markCloudDirty(collectionName,item.id);
     }
   });
   return [...merged.values()];
@@ -1381,11 +1516,14 @@ function mergeCloudSettings(){
   const remote=cloudData.settings?{...cloudData.settings}:null;
   if(remote)delete remote.cashSessions;
   const local=db.settings||null;
-  if(!remote)return local||seed().settings;
+  if(!remote){if(local)cloudDirtyQueue.settings=true;return local||seed().settings;}
   if(!local)return remote;
   const localTime=Date.parse(local.syncUpdatedAt||local.updatedAt||local.lastModified||'');
   const remoteTime=Date.parse(remote.syncUpdatedAt||remote.updatedAt||remote.lastModified||'');
-  if(Number.isFinite(localTime)&&(!Number.isFinite(remoteTime)||localTime>remoteTime))return {...remote,...local};
+  if(Number.isFinite(localTime)&&(!Number.isFinite(remoteTime)||localTime>remoteTime)){
+    cloudDirtyQueue.settings=true;
+    return {...remote,...local};
+  }
   return {...local,...remote};
 }
 
@@ -1396,6 +1534,18 @@ try {
 
   auth.onAuthStateChanged(async user => {
     const userUid=user&&user.uid||null;
+    if(offlineMode){
+      activeCloudUid=userUid;
+      cloudUnsubs.forEach(fn=>{try{fn()}catch(e){}});
+      cloudUnsubs=[];
+      window.cloudReady=false;
+      cloudInitialLoadInProgress=false;
+      $('loginOverlay').style.display='none';
+      $('cloudLogoutBtn').style.display='none';
+      setCloudStatus('Mode Offline • data hanya di perangkat');
+      updateOfflineModeUI();
+      return;
+    }
     if(user&&userUid===activeCloudUid&&cloudUnsubs.length)return;
     activeCloudUid=userUid;
     const listenerGeneration=++cloudListenerGeneration;
@@ -1414,6 +1564,11 @@ try {
 
     $('loginOverlay').style.display = 'none';
     $('cloudLogoutBtn').style.display = 'inline-block';
+    if(isCloudQuotaLocked()){
+      window.cloudReady=false;
+      setCloudStatus('Kuota Firestore terlampaui • sinkronisasi dijeda sementara',true);
+      return;
+    }
     $('connectionStatus').textContent = 'Menghubungkan cloud...';
 
     const root = cloudDb.collection('stores').doc('main');
@@ -1470,6 +1625,7 @@ try {
           settings: mergeCloudSettings()
         };
         persistLocalDB();
+        persistCloudDirtyQueue();
         renderAll();
         loadSettings();
       }catch(error){
@@ -1513,6 +1669,7 @@ try {
             settings: mergeCloudSettings()
           };
           persistLocalDB();
+          persistCloudDirtyQueue();
           renderAll();
           loadSettings();
         }catch(error){
@@ -1573,10 +1730,45 @@ try {
   function setCloudStatus(message,showRetry=false,error=null){
     $('connectionStatus').textContent=message;
     $('connectionStatus').title=error?(error.message||String(error)):'';
-    $('cloudRetryBtn').style.display=showRetry?'inline-block':'none';
+    $('cloudRetryBtn').style.display=showRetry&&!offlineMode?'inline-block':'none';
   }
 
+  function updateOfflineModeUI(){
+    const button=$('offlineModeBtn');
+    if(!button)return;
+    button.textContent=offlineMode?'Mode Offline • Aktif':'Mode Online • Aktif';
+    button.className=offlineMode?'secondary small':'small';
+    button.setAttribute('aria-pressed',offlineMode?'true':'false');
+    button.title=offlineMode?'Transaksi hanya disimpan di perangkat ini.':'Koneksi cloud aktif; perubahan dapat tersinkron ke Firebase.';
+  }
+
+  window.toggleOfflineMode=function(){
+    if(!offlineMode){
+      if(window.cloudSaving){alert('Tunggu proses sinkronisasi yang sedang berjalan selesai sebelum beralih ke mode offline.');return;}
+      if(!confirm('Aktifkan MODE OFFLINE? Listener Firestore akan dihentikan. Transaksi berikutnya hanya tersimpan di browser/PC ini dan tidak masuk ke Firebase sampai mode online diaktifkan kembali.'))return;
+      offlineMode=true;
+      localStorage.setItem(OFFLINE_MODE_KEY,'offline');
+      cloudUnsubs.forEach(unsub=>{try{unsub()}catch(e){}});
+      cloudUnsubs=[];
+      cloudListenerGeneration++;
+      window.cloudReady=false;
+      cloudInitialLoadInProgress=false;
+      setCloudStatus('Mode Offline • data hanya di perangkat');
+      updateOfflineModeUI();
+      alert('Mode Offline aktif. Jangan hapus data browser atau gunakan perangkat lain untuk transaksi sampai sinkronisasi selesai.');
+      return;
+    }
+    if(!confirm('AKTIFKAN MODE ONLINE? Aplikasi akan memuat data Firebase dan dapat mengirim perubahan lokal yang masuk antrean. Pastikan backup lokal terbaru sudah dibuat dan kuota Firestore aman.'))return;
+    offlineMode=false;
+    localStorage.setItem(OFFLINE_MODE_KEY,'online');
+    updateOfflineModeUI();
+    setCloudStatus('Mengaktifkan koneksi cloud...');
+    window.location.reload();
+  };
+  updateOfflineModeUI();
+
   window.retryCloudSync=async function(){
+    if(offlineMode){setCloudStatus('Mode Offline • sinkronisasi cloud dinonaktifkan');return;}
     const button=$('cloudRetryBtn');button.disabled=true;
     try{
       if(window.cloudReady)await window.cloudSave();
@@ -1596,6 +1788,7 @@ try {
 
   function cloudError(error){
     console.error('Firebase:',error);
+    if(isDailyQuotaError(error)){blockCloudForQuota(error);return;}
     setCloudStatus(error&&error.code==='local-save-failed'
       ?'Gagal simpan di perangkat'
       :isDailyQuotaError(error)?'Kuota Firestore terlampaui':'Cloud bermasalah • coba lagi',true,error);
@@ -1610,6 +1803,18 @@ try {
     return safeCollection+'__'+safeDocument;
   }
 
+  function cloudDocumentsEqual(local,remote){
+    const normalize=value=>{
+      if(value===null||typeof value!=='object')return value;
+      if(value instanceof Date)return value.toISOString();
+      if(typeof value.toMillis==='function')return value.toMillis();
+      if(Array.isArray(value))return value.map(normalize);
+      const out={};
+      Object.keys(value).sort().forEach(key=>{if(value[key]!==undefined)out[key]=normalize(value[key]);});
+      return out;
+    };
+    try{return JSON.stringify(normalize(local))===JSON.stringify(normalize(remote));}catch(error){return false;}
+  }
   function syncTimestamp(item){
     if(!item)return NaN;
     const raw=item.syncUpdatedAt||item.updatedAt||item.lastModified||item.modifiedAt;
@@ -1731,11 +1936,13 @@ try {
 
   window.flushPendingDeletions=flushPendingDeletions;
   window.addEventListener('online',()=>{
+    if(offlineMode)return;
     if(window.cloudReady)window.cloudSave().catch(error=>cloudError(error));
     else if(window.finishCloudLoadIfReady)window.finishCloudLoadIfReady();
   });
 
   async function performCloudSave(force=false){
+    if(offlineMode||isCloudQuotaLocked())return;
     if (!cloudDb || !firebase.auth().currentUser) return;
     if(!window.cloudReady&&!(force&&Object.values(cloudLoaded).every(Boolean)))return;
 
@@ -1756,34 +1963,46 @@ try {
       if(pendingAtStart.length){
         await writeDeletionMarkers(root,pendingAtStart,firebase.auth().currentUser);
         await deleteMarkedDocuments(root,pendingAtStart);
+        pendingAtStart.forEach(({collectionName,documentId})=>clearCloudDirty(collectionName,documentId));
       }
 
-      for (const name of ['products','transactions','stockLogs','customers','debts','incomes','expenses','cashSessions']) {
+      for (const name of CLOUD_DIRTY_COLLECTIONS) {
         const items=data[name]||[];
         const remoteItems=new Map((cloudData[name]||[]).filter(item=>item&&item.id).map(item=>[String(item.id),item]));
-        for(let i=0;i<items.length;i+=5){
-          await Promise.all(items.slice(i,i+5).map(async item=>{
-            if (!item.id) item.id = id();
+        const dirtyIds=(force||cloudDirtyQueue.fullSync)?new Set(items.filter(item=>item&&item.id).map(item=>String(item.id))):new Set(cloudDirtyQueue.collections[name]||[]);
+        const selected=items.filter(item=>item&&item.id&&dirtyIds.has(String(item.id)));
+        for(let i=0;i<selected.length;i+=5){
+          await Promise.all(selected.slice(i,i+5).map(async item=>{
             if((pendingByCollection.get(name)||new Set()).has(String(item.id)))return;
             const remoteItem=remoteItems.get(String(item.id));
             if(remoteItem){
+              if(cloudDocumentsEqual(item,remoteItem)){clearCloudDirtyAfterSuccess(name,item);return;}
               const localTime=syncTimestamp(item),remoteTime=syncTimestamp(remoteItem);
-              if(!Number.isFinite(localTime)||Number.isFinite(remoteTime)&&remoteTime>=localTime)return;
+              if(!Number.isFinite(localTime)||Number.isFinite(remoteTime)&&remoteTime>=localTime){clearCloudDirtyAfterSuccess(name,item);return;}
             }
             await upsertIfCurrent(root,name,item);
+            clearCloudDirtyAfterSuccess(name,item);
           }));
         }
       }
 
-      await upsertSettingsIfCurrent(root,{...(data.settings||seed().settings),cashSessions:data.cashSessions||[]});
+      const settingsNeedSync=force||cloudDirtyQueue.fullSync||cloudDirtyQueue.settings;
+      if(settingsNeedSync){
+        const settingsToSync={...(data.settings||seed().settings),cashSessions:data.cashSessions||[]};
+        await upsertSettingsIfCurrent(root,settingsToSync);
+        if(cloudDocumentsEqual(db.settings||{},data.settings||{}))cloudDirtyQueue.settings=false;
+      }
+      if(force||cloudDirtyQueue.fullSync)cloudDirtyQueue.fullSync=false;
       pendingByCollection.forEach((completed,name)=>{
         if(!db.tombstones||!Array.isArray(db.tombstones[name]))return;
         db.tombstones[name]=db.tombstones[name].filter(idValue=>!completed.has(String(idValue)));
         if(!db.tombstones[name].length)delete db.tombstones[name];
       });
+      persistCloudDirtyQueue();
       persistLocalDB();
       setCloudStatus('Online • tersinkron');
     } catch(error) {
+      if(isDailyQuotaError(error)){blockCloudForQuota(error);throw error;}
       setCloudStatus(error&&error.code==='local-save-failed'
         ?'Gagal simpan di perangkat'
         :isDailyQuotaError(error)?'Kuota Firestore terlampaui':'Cloud bermasalah • coba lagi',true,error);
@@ -1794,6 +2013,7 @@ try {
   }
 
   window.cloudSave = function(force=false){
+    if(offlineMode||isCloudQuotaLocked())return Promise.resolve();
     if (!cloudDb || !firebase.auth().currentUser) return Promise.resolve();
     if(!window.cloudReady&&!(force&&Object.values(cloudLoaded).every(Boolean)))return Promise.resolve();
 
