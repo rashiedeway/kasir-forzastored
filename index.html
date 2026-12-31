@@ -288,8 +288,15 @@ button{background:linear-gradient(135deg,#f28a36,#d96b22)!important;color:#101a2
 table{color:#eaf2f8!important}th{background:#173247!important;color:#dceaf3!important}td{border-color:#294154!important}tr:nth-child(even){background:#102638!important}
 .pill,.status,.today-chip{background:#173247!important;color:#d9e9f3!important;border:1px solid #34536a!important}
 .dashboard-heading{align-items:center}.dashboard-cards{gap:15px}.dash-card{border:1px solid #ffffff20!important;box-shadow:0 14px 30px #0004!important}.dashboard-chart-grid,.dashboard-lower-grid{gap:15px}
-.forza-store-hero{border:1px solid #3b5365!important;box-shadow:0 20px 45px #0006!important;background-image:linear-gradient(90deg,rgba(4,17,28,.93) 0%,rgba(4,17,28,.78) 38%,rgba(4,17,28,.12) 76%),url("Forza_Stored_vector_store_illust._cf58cff9_2K.jpg")!important;background-size:cover!important;background-position:center 53%!important}
+.forza-store-hero{border:1px solid #3b5365!important;box-shadow:0 20px 45px #0006!important;background-image:linear-gradient(90deg,rgba(4,17,28,.93) 0%,rgba(4,17,28,.78) 38%,rgba(4,17,28,.12) 76%),url("Forza_Stored_vector_store_illust%E2%80%A6_cf58cff9_2K.jpg")!important;background-size:cover!important;background-position:center 53%!important}
 #checkoutResultMessage{color:#052e16!important;background:#dcfce7!important;border:1px solid #86efac!important;border-radius:10px!important;padding:12px 14px!important;font-weight:700!important;line-height:1.55!important}
+#checkoutReceiptPreview{background:#ffffff!important;color:#111827!important;border:1px solid #94a3b8!important;font-family:Arial,sans-serif!important;font-size:13px!important;line-height:1.65!important;opacity:1!important}
+#checkoutReceiptPreview,#checkoutReceiptPreview *{color:#111827!important;text-shadow:none!important;opacity:1!important}
+#checkoutReceiptPreview hr{border:0!important;border-top:1px solid #cbd5e1!important;margin:9px 0!important}
+#checkoutReceiptPreview b,#checkoutReceiptPreview strong{color:#020617!important;font-weight:800!important}
+#receiptPrint,.receipt{background:#ffffff!important;color:#000000!important}
+#receiptPrint *,.receipt *{color:#000000!important;text-shadow:none!important;opacity:1!important}
+@media print{#receiptPrint{background:#fff!important;color:#000!important}#receiptPrint .receipt,#receiptPrint .receipt *{color:#000!important;background:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 #dashboard{--page-accent:#f59e0b}#kasir{--page-accent:#22c7b8}#barang{--page-accent:#60a5fa}#stok{--page-accent:#34d399}#analisis{--page-accent:#a78bfa}#transaksi{--page-accent:#38bdf8}#pelanggan{--page-accent:#f472b6}#laporan{--page-accent:#fbbf24}#keuangan{--page-accent:#34d399}#saldoDigital{--page-accent:#22d3ee}#pengaturan{--page-accent:#a5b4fc}
 .page .topline{border-bottom:1px solid #294154;padding-bottom:13px;margin-bottom:16px}.page .topline h1{color:#f7fafc!important}.page .topline h1:after{content:'';display:block;width:46px;height:3px;border-radius:4px;background:var(--page-accent,#ff9a3c);margin-top:7px}
 footer{color:#8fa5b6!important;border-color:#294154!important}
@@ -298,7 +305,7 @@ footer{color:#8fa5b6!important;border-color:#294154!important}
 </style>
 </head>
 <body>
-<header><div><div class="brand">🛒 Kasir Forza Stored</div><div class="subbrand">Forza Stored • Smart Retail Dashboard • v1.4.3.2</div></div><div style="display:flex;align-items:center;gap:8px"><button id="offlineModeBtn" class="secondary small" onclick="toggleOfflineMode()">Mode Offline • Aktif</button><div class="status" id="connectionStatus">Mode Offline</div><button id="cloudRetryBtn" class="secondary small cloud-retry" onclick="retryCloudSync()">Coba sinkron lagi</button><button id="cloudLogoutBtn" class="secondary small" style="display:none" onclick="cloudLogout()">Keluar</button></div></header>
+<header><div><div class="brand">🛒 Kasir Forza Stored</div><div class="subbrand">Forza Stored • Smart Retail Dashboard • v1.4.3.2.1</div></div><div style="display:flex;align-items:center;gap:8px"><button id="offlineModeBtn" class="secondary small" onclick="toggleOfflineMode()">Mode Offline • Aktif</button><div class="status" id="connectionStatus">Mode Offline</div><button id="cloudRetryBtn" class="secondary small cloud-retry" onclick="retryCloudSync()">Coba sinkron lagi</button><button id="cloudLogoutBtn" class="secondary small" style="display:none" onclick="cloudLogout()">Keluar</button></div></header>
 <div class="layout">
 <aside class="no-print"><nav id="nav">
 <button class="active" data-page="dashboard">▦ Dashboard</button>
@@ -426,7 +433,7 @@ footer{color:#8fa5b6!important;border-color:#294154!important}
 </section>
 <div class="modal" id="checkoutResultModal" role="dialog" aria-modal="true" aria-labelledby="checkoutResultTitle"><div class="modalbox"><div class="modalhead"><h2 id="checkoutResultTitle">Transaksi berhasil</h2><button class="ghost small" onclick="closeCheckoutResult()">Tutup</button></div><p id="checkoutResultMessage" class="muted"></p><h3 style="font-size:14px;margin:14px 0 8px">Struk transaksi</h3><div id="checkoutReceiptPreview" class="checkout-receipt-preview"></div><div class="checkout-result-actions"><button class="secondary" onclick="closeCheckoutResult()">Selesai</button><button onclick="printCheckoutReceipt()">Cetak Struk</button></div></div></div>
 <section id="receiptPrint" style="display:none"></section>
-<footer>Forza Stored • Smart Retail Dashboard • v1.4.3.2 — Simpan backup data secara berkala.</footer>
+<footer>Forza Stored • Smart Retail Dashboard • v1.4.3.2.1 — Simpan backup data secara berkala.</footer>
 <section id="saldoDigital" class="page">
 <div class="topline"><div><div class="eyebrow">DOMPET TOKO</div><h1>Saldo Digital</h1><div class="muted">Pantau saldo DANA Bisnis dan SeaBank, transfer antar akun, serta catat penggunaan saldo.</div></div><span class="pill">Saldo & mutasi</span></div>
 <div class="digital-balance-grid">
